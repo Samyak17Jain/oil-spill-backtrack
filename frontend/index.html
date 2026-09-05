@@ -189,8 +189,9 @@ function renderSpill(data) {
   }).addTo(map);
   originMarker.bindPopup(
     `<b>Estimated origin (drift-corrected)</b><br>${fmtTime(origin.origin_time_utc)}<br>` +
-    `Assumed wind: ${origin.assumed_wind_speed_kmh} km/h from ${origin.assumed_wind_from_deg}°<br>` +
-    `Estimated drift: ${origin.estimated_drift_km} km over ${origin.assumed_hours_since_release}h`
+    `<b>Wind:</b> ${origin.assumed_wind_speed_kmh} km/h from ${origin.assumed_wind_from_deg}°<br>` +
+    `<b>Source:</b> ${origin.wind_source || "ERA5 Reanalysis"}<br>` +
+    `<b>Estimated drift:</b> ${origin.estimated_drift_km} km over ${origin.assumed_hours_since_release}h`
   );
   mapLayers.push(originMarker);
 
@@ -202,15 +203,19 @@ function renderSpill(data) {
   map.setView([spill.centroid.lat, spill.centroid.lon], 10);
 
   const el = document.getElementById("spill-summary");
+  const isEra5 = (origin.wind_source || "").toLowerCase().includes("era5");
   el.innerHTML = `
-    <h2>Detected Spill</h2>
+    <h2>Detected Spill & Met-Ocean Drift</h2>
     <div class="kv"><span>Detected</span><span>${fmtTime(spill.acquisition_time_utc)}</span></div>
     <div class="kv"><span>Area</span><span>${spill.area_km2} km²</span></div>
+    <div class="kv"><span>Est. origin</span><span>${origin.origin_lat.toFixed(3)}°, ${origin.origin_lon.toFixed(3)}°</span></div>
     <div class="kv"><span>Est. origin time</span><span>${fmtTime(origin.origin_time_utc)}</span></div>
-    <div class="kv"><span>Est. drift</span><span>${origin.estimated_drift_km} km</span></div>
-    <div class="kv"><span>Method</span><span style="text-align:right; font-size:11px; color:var(--muted);">${spill.method}</span></div>
+    <div class="kv"><span>Est. drift</span><span>${origin.estimated_drift_km} km (${origin.assumed_hours_since_release}h)</span></div>
+    <div class="kv"><span>10m Wind</span><span>${origin.assumed_wind_speed_kmh} km/h from ${origin.assumed_wind_from_deg}°</span></div>
+    <div class="kv"><span>Wind Source</span><span style="text-align:right; font-size:10.5px; color:${isEra5 ? 'var(--ok)' : 'var(--warn)'}; font-weight:600;">${origin.wind_source || "ERA5 Reanalysis"}</span></div>
   `;
 }
+
 
 function renderVessels(tracks, candidates) {
   const scoreByMmsi = {};
