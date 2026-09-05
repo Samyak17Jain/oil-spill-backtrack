@@ -97,7 +97,7 @@
     <div id="candidates"></div>
 
     <div class="footer-note">
-      Demo runs on synthetic SAR + AIS data (see <code>scripts/generate_sample_data.py</code>) so the full pipeline is reviewable without a live Copernicus/AIS account. Segmentation uses classical Otsu thresholding as a stand-in for the trained U-Net (see <code>segmentation/model.py</code>, <code>train.py</code>).
+      Real Sentinel-1 GRD scene (S1A, 2017-03-30, Ushant, France) downloaded from Copernicus Data Space Ecosystem. Real AIS vessel traffic from GeoTrackNet/MultitaskAIS research dataset. Segmentation uses classical Otsu thresholding as a stand-in for the trained U-Net (see <code>segmentation/model.py</code>, <code>train.py</code>).
     </div>
   </div>
 </div>
@@ -126,7 +126,7 @@ let currentDataset = "synthetic";
 
 const DATASET_NOTES = {
   synthetic: "Fully synthetic demo scenario with a planted ground-truth culprit vessel (see scripts/generate_sample_data.py). This is the clean pitch narrative.",
-  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017, via the GeoTrackNet/MultitaskAIS research dataset), correlated against a synthetic SAR scene (no real Sentinel-1 scene available in this environment). Proves the pipeline runs on real, messy AIS data. See scripts/run_pipeline_real_data_demo.py for an honest caveat about one flagged vessel that's actually a scheduled ferry, not a real dark-vessel event.",
+  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017, via the GeoTrackNet/MultitaskAIS research dataset) + real Sentinel-1 GRD scene (S1A, 2017-03-30, downloaded from Copernicus Data Space Ecosystem). Full end-to-end real-data pipeline. Segmentation uses classical Otsu thresholding as stand-in for the trained U-Net.",
 };
 
 function fmtTime(iso) {

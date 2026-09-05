@@ -49,8 +49,8 @@ TIME_WINDOW_HOURS = 8
 
 def main():
     spill = detect_spill(
-        os.path.join(HERE, "data", "sar", "real_demo_scene.png"),
-        os.path.join(HERE, "data", "sar", "real_demo_scene.json"),
+        os.path.join(HERE, "data", "sar", "real_scene.png"),
+        os.path.join(HERE, "data", "sar", "real_scene.json"),
     )
     detected_lat = spill["centroid"]["lat"]
     detected_lon = spill["centroid"]["lon"]

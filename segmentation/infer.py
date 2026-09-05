@@ -106,8 +106,8 @@ def detect_spill(png_path, meta_path):
 if __name__ == "__main__":
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     result = detect_spill(
-        os.path.join(here, "data", "sar", "sample_scene.png"),
-        os.path.join(here, "data", "sar", "sample_scene.json"),
+        os.path.join(here, "data", "sar", "real_scene.png"),
+        os.path.join(here, "data", "sar", "real_scene.json"),
     )
     out_path = os.path.join(here, "data", "sar", "spill_result.json")
     with open(out_path, "w") as f:
