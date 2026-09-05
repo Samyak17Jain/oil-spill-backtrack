@@ -1,0 +1,13 @@
+{
+  "bbox_lonlat": [
+    72.55,
+    18.75,
+    72.95,
+    19.05
+  ],
+  "width": 512,
+  "height": 512,
+  "acquisition_time_utc": "2026-08-20T01:30:00+00:00",
+  "source": "SYNTHETIC (stand-in for Sentinel-1 GRD, Copernicus Data Space Ecosystem)",
+  "note": "Ground-truth slick center for demo scoring: lon=72.74, lat=18.87"
+}

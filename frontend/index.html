@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Oil Spill Vessel Backtracking — SIH PS 26143</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #121b2e;
+    --panel-2: #17233b;
+    --text: #e6edf7;
+    --muted: #93a2ba;
+    --accent: #4da3ff;
+    --danger: #ff5470;
+    --warn: #ffb84d;
+    --ok: #38d996;
+    --border: #24314d;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+  #app { display: flex; height: 100vh; }
+  #map { flex: 1 1 auto; height: 100%; }
+  #sidebar { width: 420px; flex: 0 0 420px; background: var(--panel); border-left: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
+  header { padding: 16px 18px; border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 15px; margin: 0 0 4px; font-weight: 700; letter-spacing: 0.2px; }
+  header p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .section { padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12.5px; margin-bottom: 3px; }
+  .kv span:first-child { color: var(--muted); }
+  #candidates { flex: 1 1 auto; padding: 8px 12px 18px; }
+  .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 8px 6px; cursor: pointer; transition: border-color .15s; }
+  .card:hover { border-color: var(--accent); }
+  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .rank { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .vname { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+  .mmsi { font-size: 11px; color: var(--muted); }
+  .score-bar-wrap { height: 6px; background: #0a1120; border-radius: 4px; margin: 8px 0 8px; overflow: hidden; }
+  .score-bar { height: 100%; border-radius: 4px; }
+  .score-num { font-size: 15px; font-weight: 800; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-right: 6px; }
+  .badge-dark { background: rgba(255,84,112,0.15); color: var(--danger); }
+  .badge-present { background: rgba(56,217,150,0.15); color: var(--ok); }
+  .evidence { margin: 8px 0 0; padding-left: 16px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .legend { font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+  .legend .row { display: flex; align-items: center; gap: 8px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+  .footer-note { padding: 12px 18px; font-size: 10.5px; color: var(--muted); border-top: 1px solid var(--border); }
+  .leaflet-popup-content-wrapper { background: var(--panel-2); color: var(--text); }
+  .leaflet-popup-tip { background: var(--panel-2); }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--muted); font-size: 13px; z-index: 1000; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div style="position:relative; flex:1;">
+    <div id="map"></div>
+    <div id="loading">Loading pipeline results…</div>
+  </div>
+  <div id="sidebar">
+    <header>
+      <h1>Oil Spill → Vessel Backtracking</h1>
+      <p>SAR spill detection + AIS spatiotemporal correlation + drift-corrected, explainable candidate scoring. SIH PS 26143 prototype.</p>
+    </header>
+
+    <div class="section" id="spill-summary">
+      <h2>Detected Spill</h2>
+      <div class="kv"><span>Loading…</span><span></span></div>
+    </div>
+
+    <div class="section">
+      <h2>Legend</h2>
+      <div class="legend">
+        <div class="row"><span class="swatch" style="background:#ff5470;"></span> Spill polygon (as detected)</div>
+        <div class="row"><span class="swatch" style="background:#ffb84d; border:1px dashed #ffb84d;"></span> Drift-corrected estimated origin</div>
+        <div class="row"><span class="swatch" style="background:#4da3ff;"></span> Vessel track (color = score, see cards)</div>
+        <div class="row"><span class="swatch" style="background:#93a2ba; border-radius:50%;"></span> AIS gap (dashed line = transponder dark)</div>
+      </div>
+    </div>
+
+    <div class="section" style="border-bottom:none; padding-bottom:0;">
+      <h2>Ranked Candidate Vessels</h2>
+    </div>
+    <div id="candidates"></div>
+
+    <div class="footer-note">
+      Demo runs on synthetic SAR + AIS data (see <code>scripts/generate_sample_data.py</code>) so the full pipeline is reviewable without a live Copernicus/AIS account. Segmentation uses classical Otsu thresholding as a stand-in for the trained U-Net (see <code>segmentation/model.py</code>, <code>train.py</code>).
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const API = "";
+
+function scoreColor(score) {
+  // green (ok) -> amber (warn) -> red (danger) as score rises
+  if (score >= 0.7) return "#ff5470";
+  if (score >= 0.4) return "#ffb84d";
+  return "#38d996";
+}
+
+const map = L.map("map", { zoomControl: true }).setView([18.87, 72.74], 10);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "&copy; OpenStreetMap contributors",
+  maxZoom: 18,
+}).addTo(map);
+
+let selectedMmsi = null;
+const trackLayers = {};
+
+function fmtTime(iso) {
+  const d = new Date(iso);
+  return d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+}
+
+async function loadAll() {
+  const [spillRes, vesselsRes, candidatesRes] = await Promise.all([
+    fetch(`${API}/api/spill`).then(r => r.json()),
+    fetch(`${API}/api/vessels`).then(r => r.json()),
+    fetch(`${API}/api/candidates`).then(r => r.json()),
+  ]);
+  document.getElementById("loading").style.display = "none";
+  renderSpill(spillRes);
+  renderVessels(vesselsRes, candidatesRes);
+  renderCandidates(candidatesRes);
+}
+
+function renderSpill(data) {
+  const { spill, origin } = data;
+
+  if (spill.geojson) {
+    L.geoJSON(spill.geojson, {
+      style: { color: "#ff5470", weight: 2, fillColor: "#ff5470", fillOpacity: 0.35 },
+    }).addTo(map).bindPopup(`<b>Detected spill</b><br>${fmtTime(spill.acquisition_time_utc)}<br>Area: ${spill.area_km2} km²`);
+  }
+
+  const originMarker = L.circleMarker([origin.origin_lat, origin.origin_lon], {
+    radius: 9, color: "#ffb84d", weight: 2, dashArray: "4,3", fillColor: "#ffb84d", fillOpacity: 0.5,
+  }).addTo(map);
+  originMarker.bindPopup(
+    `<b>Estimated origin (drift-corrected)</b><br>${fmtTime(origin.origin_time_utc)}<br>` +
+    `Assumed wind: ${origin.assumed_wind_speed_kmh} km/h from ${origin.assumed_wind_from_deg}°<br>` +
+    `Estimated drift: ${origin.estimated_drift_km} km over ${origin.assumed_hours_since_release}h`
+  );
+
+  L.polyline([[spill.centroid.lat, spill.centroid.lon], [origin.origin_lat, origin.origin_lon]], {
+    color: "#ffb84d", weight: 1.5, dashArray: "2,6",
+  }).addTo(map);
+
+  map.setView([spill.centroid.lat, spill.centroid.lon], 10);
+
+  const el = document.getElementById("spill-summary");
+  el.innerHTML = `
+    <h2>Detected Spill</h2>
+    <div class="kv"><span>Detected</span><span>${fmtTime(spill.acquisition_time_utc)}</span></div>
+    <div class="kv"><span>Area</span><span>${spill.area_km2} km²</span></div>
+    <div class="kv"><span>Est. origin time</span><span>${fmtTime(origin.origin_time_utc)}</span></div>
+    <div class="kv"><span>Est. drift</span><span>${origin.estimated_drift_km} km</span></div>
+    <div class="kv"><span>Method</span><span style="text-align:right; font-size:11px; color:var(--muted);">${spill.method}</span></div>
+  `;
+}
+
+function renderVessels(tracks, candidates) {
+  const scoreByMmsi = {};
+  candidates.forEach(c => scoreByMmsi[c.mmsi] = c);
+
+  Object.entries(tracks).forEach(([mmsi, v]) => {
+    const cand = scoreByMmsi[mmsi];
+    const color = cand ? scoreColor(cand.score) : "#4da3ff";
+    const latlngs = v.pings.map(p => [p.lat, p.lon]);
+
+    const line = L.polyline(latlngs, { color, weight: 3, opacity: 0.85 }).addTo(map);
+    line.bindPopup(`<b>${v.name}</b><br>MMSI ${mmsi}${cand ? `<br>Score: ${cand.score.toFixed(3)}` : ""}`);
+
+    // Mark an AIS gap (dark period) with a dashed segment, if this candidate is a dark one.
+    if (cand && cand.features.is_dark) {
+      const last = cand.features.closest_ping;
+      const reappearPing = v.pings[v.pings.length - 1];
+      L.polyline([[last.lat, last.lon], [reappearPing.lat, reappearPing.lon]], {
+        color: "#ff5470", weight: 3, dashArray: "6,6", opacity: 0.9,
+      }).addTo(map).bindPopup(`<b>${v.name}</b> — AIS dark for ${cand.features.dwell_hours}h`);
+    }
+
+    v.pings.forEach((p, i) => {
+      L.circleMarker([p.lat, p.lon], { radius: 3, color, fillColor: color, fillOpacity: 0.9, weight: 1 })
+        .addTo(map);
+    });
+
+    trackLayers[mmsi] = line;
+  });
+}
+
+function renderCandidates(candidates) {
+  const container = document.getElementById("candidates");
+  container.innerHTML = "";
+
+  candidates.forEach(c => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.mmsi = c.mmsi;
+
+    const pct = Math.round(c.score * 100);
+    const color = scoreColor(c.score);
+
+    card.innerHTML = `
+      <div class="card-top">
+        <div>
+          <div class="rank">#${c.rank}</div>
+          <div class="vname">${c.name}</div>
+          <div class="mmsi">MMSI ${c.mmsi}</div>
+        </div>
+        <div class="score-num" style="color:${color};">${c.score.toFixed(3)}</div>
+      </div>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%; background:${color};"></div></div>
+      <div>
+        ${c.features.is_dark
+          ? `<span class="badge badge-dark">AIS DARK</span>`
+          : `<span class="badge badge-present">AIS PRESENT</span>`}
+      </div>
+      <ul class="evidence">${c.evidence.map(e => `<li>${e}</li>`).join("")}</ul>
+    `;
+
+    card.addEventListener("click", () => {
+      document.querySelectorAll(".card").forEach(el => el.classList.remove("selected"));
+      card.classList.add("selected");
+      const layer = trackLayers[c.mmsi];
+      if (layer) {
+        map.fitBounds(layer.getBounds(), { padding: [60, 60] });
+        layer.openPopup();
+      }
+    });
+
+    container.appendChild(card);
+  });
+}
+
+loadAll().catch(err => {
+  document.getElementById("loading").textContent = "Failed to load pipeline results: " + err;
+});
+</script>
+</body>
+</html>
