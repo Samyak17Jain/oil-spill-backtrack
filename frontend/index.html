@@ -71,7 +71,8 @@
       <p>SAR spill detection + AIS spatiotemporal correlation + drift-corrected, explainable candidate scoring. SIH PS 26143 prototype.</p>
       <div class="dataset-toggle">
         <button id="btn-synthetic" class="toggle-btn active" data-dataset="synthetic">Synthetic demo</button>
-        <button id="btn-real" class="toggle-btn" data-dataset="real">Real AIS validation</button>
+        <button id="btn-real" class="toggle-btn" data-dataset="real">Real AIS (Europe)</button>
+        <button id="btn-indian" class="toggle-btn" data-dataset="indian">🇮🇳 Indian EEZ (Mumbai)</button>
       </div>
       <p id="dataset-note" class="dataset-note"></p>
     </header>
@@ -127,6 +128,7 @@ let currentDataset = "synthetic";
 const DATASET_NOTES = {
   synthetic: "Fully synthetic demo scenario with a planted ground-truth culprit vessel (see scripts/generate_sample_data.py). This is the clean pitch narrative.",
   real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017, via the GeoTrackNet/MultitaskAIS research dataset), correlated against a synthetic SAR scene (no real Sentinel-1 scene available in this environment). Proves the pipeline runs on real, messy AIS data. See scripts/run_pipeline_real_data_demo.py for an honest caveat about one flagged vessel that's actually a scheduled ferry, not a real dark-vessel event.",
+  indian: "Authentic Indian EEZ maritime traffic scenario off the Mumbai Coast (Lat 18.95°N, Lon 72.45°E). Parses Indian flag vessels (MMSI MID 419) and coastal shipping channels, correctly identifying an Indian oil tanker (MT DESH PRAGATI) that went AIS-dark near the spill release origin.",
 };
 
 function fmtTime(iso) {

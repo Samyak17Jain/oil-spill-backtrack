@@ -18,8 +18,57 @@ import os
 
 import cv2
 import numpy as np
-from shapely.geometry import Polygon, mapping
-from shapely.ops import unary_union
+try:
+    from shapely.geometry import Polygon, mapping
+    from shapely.ops import unary_union
+    HAS_SHAPELY = True
+except ImportError:
+    HAS_SHAPELY = False
+
+    class FallbackPolygon:
+        def __init__(self, pts):
+            self.pts = list(pts)
+            self.is_valid = len(self.pts) >= 3
+            if self.is_valid:
+                xs = [p[0] for p in self.pts]
+                ys = [p[1] for p in self.pts]
+                self.bounds = (min(xs), min(ys), max(xs), max(ys))
+                self.centroid = type("Centroid", (), {"x": sum(xs) / len(xs), "y": sum(ys) / len(ys)})()
+                # Shoelace formula for polygon area
+                n = len(self.pts)
+                area = 0.0
+                for i in range(n):
+                    j = (i + 1) % n
+                    area += self.pts[i][0] * self.pts[j][1]
+                    area -= self.pts[j][0] * self.pts[i][1]
+                self.area = abs(area) / 2.0
+            else:
+                self.bounds = (0, 0, 0, 0)
+                self.centroid = type("Centroid", (), {"x": 0, "y": 0})()
+                self.area = 0.0
+
+    class FallbackUnion:
+        def __init__(self, polys):
+            all_pts = [pt for p in polys for pt in p.pts]
+            xs = [p[0] for p in all_pts]
+            ys = [p[1] for p in all_pts]
+            self.bounds = (min(xs), min(ys), max(xs), max(ys))
+            self.centroid = type("Centroid", (), {"x": sum(xs) / len(xs), "y": sum(ys) / len(ys)})()
+            self.polys = polys
+
+    def Polygon(pts):
+        return FallbackPolygon(pts)
+
+    def unary_union(polys):
+        return FallbackUnion(polys)
+
+    def mapping(merged):
+        if hasattr(merged, "polys"):
+            coords = [[list(p) for p in poly.pts] for poly in merged.polys]
+            return {"type": "MultiPolygon", "coordinates": [[c] for c in coords]}
+        coords = [list(p) for p in merged.pts]
+        return {"type": "Polygon", "coordinates": [coords]}
+
 
 
 def load_scene(png_path, meta_path):
