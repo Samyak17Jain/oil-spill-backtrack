@@ -52,6 +52,11 @@
   .leaflet-popup-content-wrapper { background: var(--panel-2); color: var(--text); }
   .leaflet-popup-tip { background: var(--panel-2); }
   #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--muted); font-size: 13px; z-index: 1000; }
+  .dataset-toggle { display: flex; gap: 6px; margin-top: 10px; }
+  .toggle-btn { flex: 1; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); font-size: 11.5px; font-weight: 600; padding: 7px 8px; border-radius: 7px; cursor: pointer; }
+  .toggle-btn.active { background: var(--accent); color: #0b1220; border-color: var(--accent); }
+  .toggle-btn:disabled { opacity: 0.6; cursor: wait; }
+  .dataset-note { margin-top: 8px !important; font-size: 11px !important; color: var(--muted) !important; line-height: 1.4 !important; }
 </style>
 </head>
 <body>
@@ -64,6 +69,11 @@
     <header>
       <h1>Oil Spill → Vessel Backtracking</h1>
       <p>SAR spill detection + AIS spatiotemporal correlation + drift-corrected, explainable candidate scoring. SIH PS 26143 prototype.</p>
+      <div class="dataset-toggle">
+        <button id="btn-synthetic" class="toggle-btn active" data-dataset="synthetic">Synthetic demo</button>
+        <button id="btn-real" class="toggle-btn" data-dataset="real">Real AIS validation</button>
+      </div>
+      <p id="dataset-note" class="dataset-note"></p>
     </header>
 
     <div class="section" id="spill-summary">
@@ -110,32 +120,68 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 }).addTo(map);
 
 let selectedMmsi = null;
-const trackLayers = {};
+let trackLayers = {};
+let mapLayers = [];
+let currentDataset = "synthetic";
+
+const DATASET_NOTES = {
+  synthetic: "Fully synthetic demo scenario with a planted ground-truth culprit vessel (see scripts/generate_sample_data.py). This is the clean pitch narrative.",
+  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017, via the GeoTrackNet/MultitaskAIS research dataset), correlated against a synthetic SAR scene (no real Sentinel-1 scene available in this environment). Proves the pipeline runs on real, messy AIS data. See scripts/run_pipeline_real_data_demo.py for an honest caveat about one flagged vessel that's actually a scheduled ferry, not a real dark-vessel event.",
+};
 
 function fmtTime(iso) {
   const d = new Date(iso);
   return d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
 }
 
-async function loadAll() {
-  const [spillRes, vesselsRes, candidatesRes] = await Promise.all([
-    fetch(`${API}/api/spill`).then(r => r.json()),
-    fetch(`${API}/api/vessels`).then(r => r.json()),
-    fetch(`${API}/api/candidates`).then(r => r.json()),
-  ]);
-  document.getElementById("loading").style.display = "none";
-  renderSpill(spillRes);
-  renderVessels(vesselsRes, candidatesRes);
-  renderCandidates(candidatesRes);
+function clearMap() {
+  mapLayers.forEach(l => map.removeLayer(l));
+  mapLayers = [];
+  trackLayers = {};
 }
+
+async function loadDataset(dataset) {
+  currentDataset = dataset;
+  document.querySelectorAll(".toggle-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.dataset === dataset);
+    b.disabled = true;
+  });
+  document.getElementById("dataset-note").textContent = DATASET_NOTES[dataset];
+  document.getElementById("loading").style.display = "flex";
+  document.getElementById("loading").textContent = "Loading pipeline results…";
+  clearMap();
+
+  try {
+    const [spillRes, vesselsRes, candidatesRes] = await Promise.all([
+      fetch(`${API}/api/spill?dataset=${dataset}`).then(r => r.json()),
+      fetch(`${API}/api/vessels?dataset=${dataset}`).then(r => r.json()),
+      fetch(`${API}/api/candidates?dataset=${dataset}`).then(r => r.json()),
+    ]);
+    document.getElementById("loading").style.display = "none";
+    renderSpill(spillRes);
+    renderVessels(vesselsRes, candidatesRes.ranked);
+    renderCandidates(candidatesRes.ranked, candidatesRes.total_candidates);
+  } catch (err) {
+    document.getElementById("loading").textContent = "Failed to load pipeline results: " + err;
+  } finally {
+    document.querySelectorAll(".toggle-btn").forEach(b => b.disabled = false);
+  }
+}
+
+document.querySelectorAll(".toggle-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (btn.dataset.dataset !== currentDataset) loadDataset(btn.dataset.dataset);
+  });
+});
 
 function renderSpill(data) {
   const { spill, origin } = data;
 
   if (spill.geojson) {
-    L.geoJSON(spill.geojson, {
+    const spillLayer = L.geoJSON(spill.geojson, {
       style: { color: "#ff5470", weight: 2, fillColor: "#ff5470", fillOpacity: 0.35 },
     }).addTo(map).bindPopup(`<b>Detected spill</b><br>${fmtTime(spill.acquisition_time_utc)}<br>Area: ${spill.area_km2} km²`);
+    mapLayers.push(spillLayer);
   }
 
   const originMarker = L.circleMarker([origin.origin_lat, origin.origin_lon], {
@@ -146,10 +192,12 @@ function renderSpill(data) {
     `Assumed wind: ${origin.assumed_wind_speed_kmh} km/h from ${origin.assumed_wind_from_deg}°<br>` +
     `Estimated drift: ${origin.estimated_drift_km} km over ${origin.assumed_hours_since_release}h`
   );
+  mapLayers.push(originMarker);
 
-  L.polyline([[spill.centroid.lat, spill.centroid.lon], [origin.origin_lat, origin.origin_lon]], {
+  const driftLine = L.polyline([[spill.centroid.lat, spill.centroid.lon], [origin.origin_lat, origin.origin_lon]], {
     color: "#ffb84d", weight: 1.5, dashArray: "2,6",
   }).addTo(map);
+  mapLayers.push(driftLine);
 
   map.setView([spill.centroid.lat, spill.centroid.lon], 10);
 
@@ -175,28 +223,38 @@ function renderVessels(tracks, candidates) {
 
     const line = L.polyline(latlngs, { color, weight: 3, opacity: 0.85 }).addTo(map);
     line.bindPopup(`<b>${v.name}</b><br>MMSI ${mmsi}${cand ? `<br>Score: ${cand.score.toFixed(3)}` : ""}`);
+    mapLayers.push(line);
 
     // Mark an AIS gap (dark period) with a dashed segment, if this candidate is a dark one.
     if (cand && cand.features.is_dark) {
       const last = cand.features.closest_ping;
       const reappearPing = v.pings[v.pings.length - 1];
-      L.polyline([[last.lat, last.lon], [reappearPing.lat, reappearPing.lon]], {
+      const gapLine = L.polyline([[last.lat, last.lon], [reappearPing.lat, reappearPing.lon]], {
         color: "#ff5470", weight: 3, dashArray: "6,6", opacity: 0.9,
       }).addTo(map).bindPopup(`<b>${v.name}</b> — AIS dark for ${cand.features.dwell_hours}h`);
+      mapLayers.push(gapLine);
     }
 
     v.pings.forEach((p, i) => {
-      L.circleMarker([p.lat, p.lon], { radius: 3, color, fillColor: color, fillOpacity: 0.9, weight: 1 })
+      const dot = L.circleMarker([p.lat, p.lon], { radius: 3, color, fillColor: color, fillOpacity: 0.9, weight: 1 })
         .addTo(map);
+      mapLayers.push(dot);
     });
 
     trackLayers[mmsi] = line;
   });
 }
 
-function renderCandidates(candidates) {
+function renderCandidates(candidates, totalCandidates) {
   const container = document.getElementById("candidates");
   container.innerHTML = "";
+
+  if (totalCandidates && totalCandidates > candidates.length) {
+    const note = document.createElement("div");
+    note.style.cssText = "padding:6px 18px; font-size:11px; color:var(--muted);";
+    note.textContent = `Showing top ${candidates.length} of ${totalCandidates} candidates in range.`;
+    container.appendChild(note);
+  }
 
   candidates.forEach(c => {
     const card = document.createElement("div");
@@ -238,9 +296,7 @@ function renderCandidates(candidates) {
   });
 }
 
-loadAll().catch(err => {
-  document.getElementById("loading").textContent = "Failed to load pipeline results: " + err;
-});
+loadDataset("synthetic");
 </script>
 </body>
 </html>

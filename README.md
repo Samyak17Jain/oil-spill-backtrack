@@ -13,19 +13,52 @@ pip install -r requirements.txt
 python scripts/generate_sample_data.py   # writes synthetic SAR scene + AIS tracks
 python scripts/run_pipeline_demo.py      # sanity-check the pipeline in the terminal
 
+# optional: build the real-AIS validation scenario too (see "Two demo scenarios" below)
+python scripts/prepare_real_ais_sample.py
+python scripts/generate_real_demo_sar_scene.py
+python scripts/run_pipeline_real_data_demo.py
+
 uvicorn api.main:app --reload
 ```
 
-Then open http://127.0.0.1:8000/ for the map + ranked candidate list.
+Then open http://127.0.0.1:8000/ for the map + ranked candidate list. Use the
+"Synthetic demo" / "Real AIS validation" toggle in the sidebar to switch
+scenarios (the API also takes `?dataset=synthetic|real` on every endpoint).
 
-## What's real vs. what's a stand-in
+## Two demo scenarios
 
-This runs entirely on **synthetic data** (`scripts/generate_sample_data.py`) so
-the whole pipeline is reviewable and demoable without a Copernicus/AIS account.
-The synthetic scenario plants one "culprit" vessel that goes AIS-dark near the
-spill in space and time, one decoy vessel that passes close by but keeps its
-transponder on, and background traffic that gets filtered out — the pipeline
-correctly ranks the dark vessel highest (see `run_pipeline_demo.py` output).
+**Synthetic** (`scripts/generate_sample_data.py`) — a fully scripted scenario
+with a planted ground-truth culprit vessel that goes AIS-dark near the spill,
+a decoy that stays visible, and background traffic that gets filtered out. The
+pipeline correctly ranks the dark vessel highest (0.925 vs. 0.454/0.352). This
+is the clean pitch narrative, and the only scenario that can validate the
+dark-vessel detector against a known ground truth.
+
+**Real AIS validation** (`scripts/prepare_real_ais_sample.py`) — real vessel
+traffic off Ushant, Brittany (English Channel / Bay of Biscay shipping
+approaches), March 2017, from the AIS dataset released with the GeoTrackNet /
+MultitaskAIS maritime-surveillance research project (real messages from a CLS
+coastal AIS receiver, redistributed at
+[dnguyengithub/MultitaskAIS](https://github.com/dnguyengithub/MultitaskAIS) for
+reproducing that paper). 295 real vessels, real MMSIs/speeds/courses/timestamps
+run through the *exact same* ingest/filter/correlation/scoring code, correlated
+against a synthetic SAR scene geolocated to overlap the real traffic (no real
+Sentinel-1 download was available in this environment). This exists to prove
+the pipeline isn't just tuned to fit fabricated CSV quirks.
+
+Running it surfaced a genuinely useful, honest finding: one vessel
+(MMSI 228315700) gets flagged by the dark-vessel detector with an apparent
+~30h gap. Checking its full track history shows it transits this exact zone
+for ~8h every 1.5–3 days year-round — almost certainly a scheduled ferry or
+coaster, not evasive behavior. The "gap" is an artifact of this scenario
+slicing a fixed 3°×3°/24h window out of the source dataset, which caught the
+tail of one scheduled transit and the head of the next as if they were one
+vessel going dark. **This is a real limitation worth stating plainly if asked
+how the dark-vessel signal avoids false positives**: a production deployment
+needs continuous, wide-area AIS coverage plus voyage-pattern awareness (e.g.
+recognizing a vessel's normal recurring route) to tell "this ship always
+leaves range here on schedule" apart from a genuine anomalous gap. Full
+details in `scripts/run_pipeline_real_data_demo.py`'s docstring.
 
 | Component | Status |
 |---|---|
@@ -40,10 +73,12 @@ correctly ranks the dark vessel highest (see `run_pipeline_demo.py` output).
 
 ## Known gap to fix before using real incident data
 
-`ais_pipeline/ingest.py`'s CSV schema matches NOAA MarineCadastre, but **NOAA
-AIS only covers US waters** — it cannot validate against Indian-coast
-incidents (Mumbai/Ennore). For real use, point the ingest loader at a
-global/Indian AIS source (MarineTraffic, Spire, exactEarth, or
+`ais_pipeline/ingest.py`'s CSV schema was originally modeled on NOAA
+MarineCadastre, but **NOAA AIS only covers US waters** — it cannot validate
+against Indian-coast incidents (Mumbai/Ennore). The real-data scenario above
+uses a European (Ushant/Brittany) source instead to prove the code path works
+on genuine AIS, but for actual Indian-coast deployment you'd still want a
+global/Indian source (MarineTraffic, Spire, exactEarth, or
 DGShipping/INCOIS T-AIS). The CSV schema (MMSI, VesselName, BaseDateTime, LAT,
 LON, SOG, COG) is the common denominator most providers export, so nothing
 downstream needs to change.
@@ -56,8 +91,8 @@ ais_pipeline/     AIS ingest + spatiotemporal filter + AIS-gap ("dark vessel") d
 backtracking/    drift correction, feature extraction, weighted scoring
 api/              FastAPI backend serving /api/spill, /api/vessels, /api/candidates
 frontend/         Leaflet map + ranked candidate table (vanilla JS, no build step)
-scripts/          sample-data generator + CLI pipeline runner
-data/             synthetic SAR scene + AIS CSV (generated, not committed ground truth)
+scripts/          sample-data generators (synthetic + real) + CLI pipeline runners
+data/             SAR scenes + AIS CSVs for both demo scenarios (see "Two demo scenarios")
 ```
 
 ## Scoring model

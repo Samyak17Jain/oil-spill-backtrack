@@ -3,6 +3,18 @@ FastAPI backend serving the full pipeline result (spill polygon, drift-corrected
 origin, vessel tracks, ranked candidates) as JSON for the Leaflet frontend, plus
 serving the frontend itself as static files.
 
+Serves two scenarios, selected via ?dataset=synthetic|real on each /api/*
+endpoint (default: synthetic):
+  - synthetic: fully scripted demo with a planted ground-truth culprit vessel
+    (scripts/generate_sample_data.py) -- the clean pitch narrative.
+  - real: real AIS vessel traffic off Ushant/Brittany, France, Mar 2017
+    (scripts/prepare_real_ais_sample.py) correlated against a synthetic SAR
+    scene geolocated to overlap it (no real Sentinel-1 download available in
+    this environment) -- proves the ingest/filter/scoring code runs on real,
+    messy AIS data rather than data shaped to fit the code. See that script's
+    docstring for an honest caveat about one false-positive-shaped dark-vessel
+    hit it produces.
+
 Run with:
     uvicorn api.main:app --reload --app-dir .
 Then open http://127.0.0.1:8000/
@@ -11,7 +23,7 @@ import os
 import sys
 from datetime import datetime
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
@@ -29,26 +41,47 @@ from backtracking.scoring import rank_candidates
 app = FastAPI(title="Oil Spill Backtracking API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
-# Same assumed met-ocean conditions as scripts/run_pipeline_demo.py -- in a real
-# system these come from an ERA5 wind pull for the scene's time/location.
-ASSUMED_WIND_SPEED_KMH = 22.0
-ASSUMED_WIND_FROM_DEG = 300.0
-ASSUMED_HOURS_SINCE_RELEASE = 8.0
-SEARCH_BBOX_PADDING_DEG = 0.6
-TIME_WINDOW_HOURS = 30
+# Met-ocean conditions assumed for the drift model -- in a real system these
+# come from an ERA5 wind pull for the scene's time/location.
+SCENARIOS = {
+    "synthetic": {
+        "sar_png": "sample_scene.png",
+        "sar_json": "sample_scene.json",
+        "ais_csv": "sample_ais.csv",
+        "wind_speed_kmh": 22.0,
+        "wind_from_deg": 300.0,
+        "hours_since_release": 8.0,
+        "bbox_padding_deg": 0.6,
+        "time_window_hours": 30,
+        "max_displayed": 25,
+    },
+    "real": {
+        "sar_png": "real_demo_scene.png",
+        "sar_json": "real_demo_scene.json",
+        "ais_csv": "real_ais_sample.csv",
+        "wind_speed_kmh": 18.0,
+        "wind_from_deg": 250.0,
+        "hours_since_release": 6.0,
+        "bbox_padding_deg": 0.35,
+        "time_window_hours": 8,
+        "max_displayed": 25,
+    },
+}
 
 _cache = {}
 
 
-def run_pipeline():
-    """Runs the full pipeline once and caches the result (sample data is static;
-    a real deployment would re-run this per new SAR scene ingested)."""
-    if _cache:
-        return _cache
+def run_pipeline(dataset: str):
+    if dataset not in SCENARIOS:
+        dataset = "synthetic"
+    if dataset in _cache:
+        return _cache[dataset]
+
+    cfg = SCENARIOS[dataset]
 
     spill = detect_spill(
-        os.path.join(HERE, "data", "sar", "sample_scene.png"),
-        os.path.join(HERE, "data", "sar", "sample_scene.json"),
+        os.path.join(HERE, "data", "sar", cfg["sar_png"]),
+        os.path.join(HERE, "data", "sar", cfg["sar_json"]),
     )
     detected_lat = spill["centroid"]["lat"]
     detected_lon = spill["centroid"]["lon"]
@@ -56,24 +89,28 @@ def run_pipeline():
 
     origin = estimate_origin(
         detected_lat, detected_lon, detection_time,
-        ASSUMED_WIND_SPEED_KMH, ASSUMED_WIND_FROM_DEG, ASSUMED_HOURS_SINCE_RELEASE,
+        cfg["wind_speed_kmh"], cfg["wind_from_deg"], cfg["hours_since_release"],
     )
     origin_time = datetime.fromisoformat(origin["origin_time_utc"])
 
-    vessels = load_ais_csv(os.path.join(HERE, "data", "ais", "sample_ais.csv"))
+    vessels = load_ais_csv(os.path.join(HERE, "data", "ais", cfg["ais_csv"]))
+    pad = cfg["bbox_padding_deg"]
     bbox = (
-        min(detected_lon, origin["origin_lon"]) - SEARCH_BBOX_PADDING_DEG,
-        min(detected_lat, origin["origin_lat"]) - SEARCH_BBOX_PADDING_DEG,
-        max(detected_lon, origin["origin_lon"]) + SEARCH_BBOX_PADDING_DEG,
-        max(detected_lat, origin["origin_lat"]) + SEARCH_BBOX_PADDING_DEG,
+        min(detected_lon, origin["origin_lon"]) - pad,
+        min(detected_lat, origin["origin_lat"]) - pad,
+        max(detected_lon, origin["origin_lon"]) + pad,
+        max(detected_lat, origin["origin_lat"]) + pad,
     )
 
-    present = filter_present(vessels, bbox, detection_time, window_hours=TIME_WINDOW_HOURS)
+    present = filter_present(vessels, bbox, detection_time, window_hours=cfg["time_window_hours"])
     dark = find_dark_candidates(vessels, origin["origin_lat"], origin["origin_lon"], detection_time)
     feats = build_candidate_features(present, dark, origin["origin_lat"], origin["origin_lon"], origin_time)
     ranked = rank_candidates(feats)
 
-    all_relevant_mmsi = set(present) | set(dark)
+    total_candidates = len(ranked)
+    ranked = ranked[: cfg["max_displayed"]]
+    displayed_mmsi = {r["mmsi"] for r in ranked}
+
     tracks = {
         mmsi: {
             "name": v["name"],
@@ -83,32 +120,37 @@ def run_pipeline():
             ],
         }
         for mmsi, v in vessels.items()
-        if mmsi in all_relevant_mmsi
+        if mmsi in displayed_mmsi
     }
 
-    for r in ranked:
-        r["features"] = {**r["features"]}  # drop nothing, just ensure plain dict for JSON
-
-    _cache.update({"spill": spill, "origin": origin, "ranked": ranked, "tracks": tracks, "bbox": bbox})
-    return _cache
+    result = {
+        "spill": spill,
+        "origin": origin,
+        "ranked": ranked,
+        "tracks": tracks,
+        "bbox": bbox,
+        "total_candidates": total_candidates,
+    }
+    _cache[dataset] = result
+    return result
 
 
 @app.get("/api/spill")
-def get_spill():
-    result = run_pipeline()
+def get_spill(dataset: str = Query("synthetic")):
+    result = run_pipeline(dataset)
     return {"spill": result["spill"], "origin": result["origin"], "bbox": result["bbox"]}
 
 
 @app.get("/api/vessels")
-def get_vessels():
-    result = run_pipeline()
+def get_vessels(dataset: str = Query("synthetic")):
+    result = run_pipeline(dataset)
     return result["tracks"]
 
 
 @app.get("/api/candidates")
-def get_candidates():
-    result = run_pipeline()
-    return result["ranked"]
+def get_candidates(dataset: str = Query("synthetic")):
+    result = run_pipeline(dataset)
+    return {"ranked": result["ranked"], "total_candidates": result["total_candidates"]}
 
 
 @app.get("/api/health")

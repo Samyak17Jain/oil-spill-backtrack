@@ -6,3 +6,4 @@ shapely
 pandas
 fastapi
 uvicorn[standard]
+requests

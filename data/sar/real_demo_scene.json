@@ -1,0 +1,13 @@
+{
+  "bbox_lonlat": [
+    -5.553,
+    48.7654,
+    -4.953,
+    49.365399999999994
+  ],
+  "width": 512,
+  "height": 512,
+  "acquisition_time_utc": "2017-03-18T10:00:00+00:00",
+  "source": "SYNTHETIC scene (no real Sentinel-1 download available in this environment -- needs a Copernicus Data Space Ecosystem account). Geolocated to overlap the REAL AIS traffic in data/ais/real_ais_sample.csv (Ushant/Brittany coastal AIS, Mar 2017).",
+  "note": "Planted slick center for demo: lon=-5.253, lat=49.0654"
+}
