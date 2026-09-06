@@ -7,4 +7,6 @@ data/ais/_raw_cache/
 # Large SAR raw files (too big for GitHub — regenerate with scripts/download_real_sar.py)
 data/sar/*.zip
 data/sar/*.SAFE/
+data/weather_cache/*.json
 .env
+
