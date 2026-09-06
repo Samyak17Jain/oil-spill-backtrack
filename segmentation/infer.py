@@ -140,14 +140,95 @@ def polygon_area_km2(poly, center_lat):
     return poly.area * km_per_deg_lat * km_per_deg_lon
 
 
-def detect_spill(png_path, meta_path):
-    """Full pipeline: scene -> mask -> polygon(s) -> metadata dict (spill.json shape)."""
+def segment_scene_unet(img, model_path, min_area_px=200, conf_thresh=0.5):
+    """Deep learning segmentation using trained U-Net weights.
+
+    Loads weights from model_path, runs 256x256 inference, and resizes the probability
+    map back to full scene resolution.
+    """
+    import torch
+    from PIL import Image
+    from torchvision import transforms
+    try:
+        from segmentation.model import UNet
+    except ImportError:
+        from model import UNet
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model = UNet(in_channels=1, out_channels=1)
+    state = torch.load(model_path, map_location=device)
+    if isinstance(state, dict) and "model_state_dict" in state:
+        state = state["model_state_dict"]
+    model.load_state_dict(state)
+    model.to(device)
+    model.eval()
+
+    h_orig, w_orig = img.shape
+    pil_img = Image.fromarray(img).convert("L")
+    tf = transforms.Compose([transforms.Resize((256, 256)), transforms.ToTensor()])
+    tensor_in = tf(pil_img).unsqueeze(0).to(device)
+
+    with torch.no_grad():
+        logits = model(tensor_in)
+        prob = torch.sigmoid(logits).squeeze().cpu().numpy()
+
+    # Resize probability map back to original dimensions
+    prob_full = cv2.resize(prob, (w_orig, h_orig), interpolation=cv2.INTER_LINEAR)
+    mask = (prob_full >= conf_thresh).astype(np.uint8) * 255
+
+    # Post-processing: morphological cleanup to remove single-pixel artifacts
+    kernel = np.ones((5, 5), np.uint8)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=1)
+
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    clean = np.zeros_like(mask)
+    kept = [c for c in contours if cv2.contourArea(c) >= min_area_px]
+    cv2.drawContours(clean, kept, -1, 255, thickness=cv2.FILLED)
+    return clean, kept
+
+
+def detect_spill(png_path, meta_path, model_path=None):
+    """Full pipeline: scene -> mask -> polygon(s) -> metadata dict (spill.json shape).
+
+    If model_path is provided (or if segmentation/unet_spill.pt exists) and PyTorch is available,
+    uses the deep learning U-Net model. Otherwise, automatically falls back to classical Otsu thresholding.
+    """
     img, meta = load_scene(png_path, meta_path)
-    mask, contours = segment_scene(img)
+
+    # Check for default model location if not passed explicitly
+    if model_path is None:
+        candidate_paths = [
+            os.path.join(os.path.dirname(__file__), "unet_spill.pt"),
+            os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "segmentation", "unet_spill.pt"),
+            "unet_spill.pt",
+        ]
+        for cp in candidate_paths:
+            if os.path.exists(cp):
+                model_path = cp
+                break
+
+    method_used = "classical: median-blur + Otsu threshold + morphology"
+
+    if model_path and os.path.exists(model_path):
+        try:
+            mask, contours = segment_scene_unet(img, model_path)
+            method_used = f"deep_learning: U-Net ({os.path.basename(model_path)})"
+        except Exception as e:
+            # Fall back cleanly if torch is missing or weights incompatible
+            mask, contours = segment_scene(img)
+            method_used = f"classical: Otsu fallback (U-Net failed: {e})"
+    else:
+        mask, contours = segment_scene(img)
+
     polys = contours_to_polygons(contours, meta)
 
     if not polys:
-        return {"detected": False, "acquisition_time_utc": meta["acquisition_time_utc"]}
+        return {
+            "detected": False,
+            "acquisition_time_utc": meta["acquisition_time_utc"],
+            "method": method_used,
+        }
 
     merged = unary_union(polys)
     centroid = merged.centroid
@@ -161,18 +242,23 @@ def detect_spill(png_path, meta_path):
         "bounds": merged.bounds,  # (minx, miny, maxx, maxy) = (lon_min, lat_min, lon_max, lat_max)
         "geojson": mapping(merged),
         "source_scene": os.path.basename(png_path),
-        "method": "classical: median-blur + Otsu threshold + morphology (U-Net swap-in point, see model.py/train.py)",
+        "method": method_used,
     }
 
 
 if __name__ == "__main__":
+    import argparse
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    result = detect_spill(
-        os.path.join(here, "data", "sar", "real_scene.png"),
-        os.path.join(here, "data", "sar", "real_scene.json"),
-    )
-    out_path = os.path.join(here, "data", "sar", "spill_result.json")
-    with open(out_path, "w") as f:
+    parser = argparse.ArgumentParser(description="SAR Oil Spill Detection (Otsu & U-Net)")
+    parser.add_argument("--png", default=os.path.join(here, "data", "sar", "real_scene.png"), help="Path to SAR PNG image")
+    parser.add_argument("--meta", default=os.path.join(here, "data", "sar", "real_scene.json"), help="Path to SAR metadata JSON")
+    parser.add_argument("--model-path", default=None, help="Path to unet_spill.pt weights file")
+    parser.add_argument("--out", default=os.path.join(here, "data", "sar", "spill_result.json"), help="Path to save result JSON")
+    cli_args = parser.parse_args()
+
+    result = detect_spill(cli_args.png, cli_args.meta, model_path=cli_args.model_path)
+    with open(cli_args.out, "w") as f:
         json.dump(result, f, indent=2)
     print(json.dumps({k: v for k, v in result.items() if k != "geojson"}, indent=2))
-    print(f"\nFull result (incl. geojson polygon) written to {out_path}")
+    print(f"\nMethod: {result.get('method')}")
+    print(f"Full result (incl. geojson polygon) written to {cli_args.out}")
