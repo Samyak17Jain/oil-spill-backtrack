@@ -16,13 +16,18 @@ To redeploy or stand up your own copy: on [render.com](https://render.com),
 New → Blueprint → connect this repo → it picks up `render.yaml`
 automatically. No other configuration needed.
 
-`vercel.json` is also in the repo (for splitting the static frontend onto
-Vercel separately from a Render-hosted API), and `frontend/index.html`'s
-`API` constant falls back to the live Render URL above when not running on
-localhost — so it also works correctly when the page happens to be served
-from that same Render origin (which is the deployment actually in use).
-It has not been tested as an actual separate Vercel deployment; if you want
-a real two-service split pointed at a *different* backend, set
+`vercel.json` + `.vercelignore` are also in the repo, for optionally splitting
+the static frontend onto Vercel while the API stays on Render. The
+`.vercelignore` excludes all the backend code/data (including the 31MB U-Net
+weights) so Vercel only uploads `frontend/` — without it, Vercel's build
+hits its bundle-size limit trying to package the whole repo. Since
+`frontend/index.html`'s `API` constant falls back to the live Render URL
+above whenever it's not running on localhost, a standalone Vercel deploy
+should call the real Render backend correctly out of the box (CORS is
+already open on the API). This hasn't been exercised with an actual Vercel
+deployment, only reviewed — the single-service Render deployment above is
+the one that's actually confirmed live and working. If you do stand up a
+separate Vercel frontend and want it pointed at a *different* backend, set
 `window.BACKEND_URL` before this script runs (e.g. injected via a Vercel
 environment variable) rather than relying on the hardcoded fallback.
 
