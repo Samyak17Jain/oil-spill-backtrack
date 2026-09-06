@@ -63,11 +63,20 @@ LAT_MIN, LAT_MAX = 47.5, 49.5
 LON_MIN, LON_MAX = -7.0, -4.0
 SOG_MAX = 30.0
 
-# Demo scenario window: found by scanning the dataset for the time/place with
-# the densest real vessel traffic (see conversation for the search) -- a busy
-# stretch of the English Channel/Biscay shipping approaches on 2017-03-18.
-SPILL_LAT, SPILL_LON = 49.0654, -5.2530
-DETECTION_TIME = datetime.datetime(2017, 3, 18, 10, 0, 0, tzinfo=datetime.timezone.utc)
+# Demo scenario window: centered on the REAL Sentinel-1 GRD scene downloaded
+# by scripts/download_real_sar.py (data/sar/real_scene.json -- bbox
+# [-5.5, 48.0, -4.5, 49.0], acquired 2017-03-30T18:04:58Z), so the AIS side
+# and the SAR side of the "real" scenario cover the same place and time. An
+# earlier version of this centered on a different, busier spot (49.0654,
+# -5.2530, 2017-03-18) found by scanning for peak traffic density -- that was
+# fine while the SAR side was still a synthetic stand-in, but once a real
+# downloaded scene entered the picture the two stopped overlapping (0
+# correlated vessels). Real Sentinel-1 revisit constraints mean you take
+# whatever scene you can actually download and align the AIS window to it,
+# not the other way around -- confirmed via a density check that ~41 real
+# vessels pass within 60km/24h of this point, plenty for a demo.
+SPILL_LAT, SPILL_LON = 48.5, -5.0
+DETECTION_TIME = datetime.datetime(2017, 3, 30, 18, 4, 58, tzinfo=datetime.timezone.utc)
 BBOX_PAD_DEG = 1.5
 TIME_PAD_HOURS = 24
 

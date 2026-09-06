@@ -4,10 +4,13 @@ Generates a synthetic SAR scene geolocated to the REAL AIS sample's bbox/time
 has an internally-consistent spill polygon to correlate against real vessel
 traffic.
 
-This is the one part of the real-data scenario that's still synthetic: we
-don't have a real downloaded Sentinel-1 scene (needs a Copernicus Data Space
-Ecosystem account). The segmentation method itself (classical Otsu threshold,
-segmentation/infer.py) is unchanged and would run identically on a real scene.
+SUPERSEDED for the live "real" dataset: scripts/download_real_sar.py now
+downloads and commits an actual Sentinel-1 GRD scene (data/sar/real_scene.png
++ .json), which api/main.py's "real" scenario config uses instead of this
+file's output. This generator is kept as a dependency-light (no Copernicus
+account needed) fallback/reference -- e.g. for offline development, or if you
+want a scene guaranteed to align exactly with scripts/prepare_real_ais_sample.py's
+AIS extraction window without downloading anything.
 """
 import json
 import math

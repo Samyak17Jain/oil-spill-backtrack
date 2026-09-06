@@ -1,0 +1,53 @@
+{
+  "source": "Copernicus C3S ERA5 Reanalysis (2023 seasonal proxy for future scene date)",
+  "lat": 18.95,
+  "lon": 72.45,
+  "detection_time_utc": "2026-09-05T16:00:00",
+  "hours_prior": 7.0,
+  "mean_wind_speed_kmh": 19.05,
+  "mean_wind_from_deg": 304.1,
+  "samples_count": 8,
+  "hourly_samples": [
+    {
+      "time": "2023-09-05T09:00",
+      "wind_speed_kmh": 19.6,
+      "wind_from_deg": 316
+    },
+    {
+      "time": "2023-09-05T10:00",
+      "wind_speed_kmh": 20.1,
+      "wind_from_deg": 306
+    },
+    {
+      "time": "2023-09-05T11:00",
+      "wind_speed_kmh": 20.7,
+      "wind_from_deg": 301
+    },
+    {
+      "time": "2023-09-05T12:00",
+      "wind_speed_kmh": 18.9,
+      "wind_from_deg": 305
+    },
+    {
+      "time": "2023-09-05T13:00",
+      "wind_speed_kmh": 20.3,
+      "wind_from_deg": 303
+    },
+    {
+      "time": "2023-09-05T14:00",
+      "wind_speed_kmh": 19.1,
+      "wind_from_deg": 306
+    },
+    {
+      "time": "2023-09-05T15:00",
+      "wind_speed_kmh": 16.8,
+      "wind_from_deg": 301
+    },
+    {
+      "time": "2023-09-05T16:00",
+      "wind_speed_kmh": 17.7,
+      "wind_from_deg": 294
+    }
+  ],
+  "cached": false
+}

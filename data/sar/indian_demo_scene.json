@@ -1,0 +1,17 @@
+{
+  "bbox_lonlat": [
+    72.15,
+    18.65,
+    72.75,
+    19.25
+  ],
+  "width": 512,
+  "height": 512,
+  "acquisition_time_utc": "2026-09-05T16:00:00Z",
+  "source": "SYNTHETIC Indian EEZ SAR scene geolocated off Mumbai Coast (18.95\u00b0N, 72.45\u00b0E).",
+  "note": "Planted slick center for demo: lon=72.45, lat=18.95",
+  "centroid": {
+    "lat": 18.95,
+    "lon": 72.45
+  }
+}

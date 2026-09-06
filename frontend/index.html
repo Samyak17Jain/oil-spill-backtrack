@@ -71,7 +71,8 @@
       <p>SAR spill detection + AIS spatiotemporal correlation + drift-corrected, explainable candidate scoring. SIH PS 26143 prototype.</p>
       <div class="dataset-toggle">
         <button id="btn-synthetic" class="toggle-btn active" data-dataset="synthetic">Synthetic demo</button>
-        <button id="btn-real" class="toggle-btn" data-dataset="real">Real AIS validation</button>
+        <button id="btn-real" class="toggle-btn" data-dataset="real">Real AIS (Europe)</button>
+        <button id="btn-indian" class="toggle-btn" data-dataset="indian">🇮🇳 Indian EEZ (Mumbai)</button>
       </div>
       <p id="dataset-note" class="dataset-note"></p>
     </header>
@@ -97,7 +98,7 @@
     <div id="candidates"></div>
 
     <div class="footer-note">
-      Demo runs on synthetic SAR + AIS data (see <code>scripts/generate_sample_data.py</code>) so the full pipeline is reviewable without a live Copernicus/AIS account. Segmentation uses classical Otsu thresholding as a stand-in for the trained U-Net (see <code>segmentation/model.py</code>, <code>train.py</code>).
+      See the note above for what's real vs. synthetic in the selected scenario. All three run through the same ingest/filter/correlation/scoring pipeline. Segmentation uses classical Otsu thresholding as a stand-in for the trained U-Net (see <code>segmentation/model.py</code>, <code>train.py</code>).
     </div>
   </div>
 </div>
@@ -126,7 +127,8 @@ let currentDataset = "synthetic";
 
 const DATASET_NOTES = {
   synthetic: "Fully synthetic demo scenario with a planted ground-truth culprit vessel (see scripts/generate_sample_data.py). This is the clean pitch narrative.",
-  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017, via the GeoTrackNet/MultitaskAIS research dataset), correlated against a synthetic SAR scene (no real Sentinel-1 scene available in this environment). Proves the pipeline runs on real, messy AIS data. See scripts/run_pipeline_real_data_demo.py for an honest caveat about one flagged vessel that's actually a scheduled ferry, not a real dark-vessel event.",
+  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017, via the GeoTrackNet/MultitaskAIS research dataset) + real Sentinel-1 GRD scene (S1A, 2017-03-30, downloaded from Copernicus Data Space Ecosystem). Full end-to-end real-data pipeline. Segmentation uses classical Otsu thresholding as stand-in for the trained U-Net. See scripts/run_pipeline_real_data_demo.py for an honest caveat about one flagged vessel that's actually a scheduled ferry, not a real dark-vessel event.",
+  indian: "Scripted demo scenario (same approach as \"Synthetic demo\", not real AIS) off the Mumbai coast, India, with a planted culprit vessel using a real Indian MMSI prefix (MID 419) and correlated against a synthetic SAR scene. Exercises the ingest layer's support for Indian-flagged vessels ahead of a real Indian AIS/EEZ data source becoming available.",
 };
 
 function fmtTime(iso) {
