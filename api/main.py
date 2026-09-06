@@ -169,7 +169,9 @@ def get_spill(dataset: str = Query("synthetic")):
         "origin": result["origin"],
         "bbox": result["bbox"],
         "wind": result.get("wind"),
+        "currents": result["origin"].get("current_data"),
     }
+
 
 
 
