@@ -1,10 +1,9 @@
 {
-  "buildCommand": null,
   "outputDirectory": "frontend",
-  "framework": null,
+  "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/",
       "destination": "/index.html"
     }
   ]
