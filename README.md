@@ -3,6 +3,24 @@
 Fuses Sentinel-1 SAR oil-spill detection with AIS vessel tracks to produce a
 ranked, explainable list of candidate vessels responsible for a spill.
 
+## Deployment
+
+`api/main.py` already serves both the API *and* the frontend from one FastAPI
+process (it mounts `frontend/` as static files and serves `index.html` at
+`/`) — same as running it locally. **Deploy only `render.yaml` (one service)
+for a working demo link**: on [render.com](https://render.com), New →
+Blueprint → connect this repo → it picks up `render.yaml` automatically. No
+other configuration needed; the deployed URL serves everything.
+
+`vercel.json` is also in the repo (for splitting the static frontend onto
+Vercel separately from the Render-hosted API), but it isn't wired up end to
+end — `frontend/index.html`'s `window.BACKEND_URL` fallback is never actually
+set anywhere, so a standalone Vercel deploy would call a relative `/api/...`
+against Vercel's own domain and get nothing back. Skip it unless you
+specifically want the two-service split and are ready to inject
+`window.BACKEND_URL` (e.g. via a Vercel environment variable rendered into
+the page) once you know the Render URL.
+
 ## Quickstart
 
 ```bash
