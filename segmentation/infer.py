@@ -78,14 +78,27 @@ def load_scene(png_path, meta_path):
     return img, meta
 
 
+MAX_PLAUSIBLE_DARK_FRACTION = 0.10  # a real slick is a small minority of any scene
+FALLBACK_DARK_PERCENTILE = 2.0  # darkest N% of pixels, used when Otsu overshoots
+
+
 def segment_scene(img, min_area_px=200):
-    """Classical dark-anomaly segmentation: denoise -> Otsu -> morphology -> contours.
+    """Classical dark-anomaly segmentation: denoise -> threshold -> morphology -> contours.
 
     Returns a binary mask (uint8, 0/255) of candidate slick pixels.
     """
     denoised = cv2.medianBlur(img, 5)
-    # Otsu picks a global dark/bright split; slicks are the dark tail.
+    # Otsu picks a global dark/bright split; slicks are the dark tail. This works well on
+    # a scene that's mostly uniform sea with a small anomalous slick (true for the
+    # synthetic demo scenes), but on a real, un-land-masked Sentinel-1 scene Otsu can
+    # instead split calm sea from land/choppy sea -- covering the majority of the image
+    # rather than isolating an anomaly. If that happens, fall back to a percentile
+    # threshold (darkest 2%), which is the standard alternative for dark-spot anomaly
+    # detection precisely because it doesn't assume a balanced bimodal split.
     thresh_val, mask = cv2.threshold(denoised, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    if (mask > 0).mean() > MAX_PLAUSIBLE_DARK_FRACTION:
+        cutoff = np.percentile(denoised, FALLBACK_DARK_PERCENTILE)
+        mask = (denoised <= cutoff).astype(np.uint8) * 255
 
     kernel = np.ones((5, 5), np.uint8)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=2)

@@ -1,16 +1,21 @@
 """
-Generates synthetic/authentic Indian EEZ AIS dataset (data/ais/indian_ais_sample.csv)
+Generates a SYNTHETIC, scripted Indian EEZ AIS dataset (data/ais/indian_ais_sample.csv)
 geolocated in Indian maritime waters off Mumbai Coast / Arabian Sea oil transit routes
-(Lat ~18.5°N - 19.5°N, Lon ~72.0°E - 73.2°E).
+(Lat ~18.5°N - 19.5°N, Lon ~72.0°E - 73.2°E). This is fabricated demo data in the
+same style as scripts/generate_sample_data.py -- not a real AIS feed -- with
+fictional vessel names on real-format Indian-flag MMSIs (MID 419) so the ingest
+layer's Indian-flag detection has something to exercise.
 
 Simulates:
-1. Planted Culprit (MMSI: 419008721, "MT DESH PRAGATI" - Indian flag oil tanker):
-   Disables AIS transponder near the spill origin (18.92°N, 72.45°E) for 10 hours
-   during transit along the Gulf of Khambhat -> High Seas tanker corridor.
-2. Decoy Vessel (MMSI: 419003410, "MV JAG RANI" - Indian flag bulk carrier):
-   Passes close to the spill site but maintains continuous AIS transponder broadcast.
-3. Background Traffic (MMSI: 636018233 "EVER GIVEN", MMSI: 477123987 "MAERSK CHENNAI",
-   MMSI: 419005119 "INS HARSHIT"): Container ships, naval vessels, & coastal trawlers.
+1. Planted Culprit (MMSI: 419008721, "MT DESH PRAGATI" - fictional Indian flag oil
+   tanker): Disables AIS transponder near the spill origin (18.92°N, 72.45°E) for
+   10 hours during transit along the Gulf of Khambhat -> High Seas tanker corridor.
+2. Decoy Vessel (MMSI: 419003410, "MV JAG RANI" - fictional Indian flag bulk
+   carrier): Passes close to the spill site but maintains continuous AIS
+   transponder broadcast.
+3. Background Traffic (all fictional vessel names): MMSI 419005119 "INS HARSHIT"
+   (coastal patrol), MMSI 477123987 "MV COASTAL EXPRESS" (container), MMSI
+   419003410 "MV JAG RANI" (bulk carrier).
 """
 import csv
 import math
@@ -103,9 +108,9 @@ def generate_indian_ais():
             "COG": "120.0"
         })
 
-    # 4. Background Vessel 2: MAERSK CHENNAI (MMSI 477123987 - International Container Vessel)
+    # 4. Background Vessel 2: MV COASTAL EXPRESS (MMSI 477123987 - fictional international container vessel)
     bg2_mmsi = "477123987"
-    bg2_name = "MAERSK CHENNAI"
+    bg2_name = "MV COASTAL EXPRESS"
     for minute in range(0, 1441, 15):
         t = start_time + timedelta(minutes=minute)
         frac = minute / 1440.0

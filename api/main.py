@@ -58,8 +58,8 @@ SCENARIOS = {
         "max_displayed": 25,
     },
     "real": {
-        "sar_png": "real_demo_scene.png",
-        "sar_json": "real_demo_scene.json",
+        "sar_png": "real_scene.png",
+        "sar_json": "real_scene.json",
         "ais_csv": "real_ais_sample.csv",
         "wind_speed_kmh": 18.0,
         "wind_from_deg": 250.0,

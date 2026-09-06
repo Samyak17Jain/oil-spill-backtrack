@@ -63,7 +63,7 @@ def run_indian_demo():
     print("\nRanked Candidate Vessels:")
     print("=" * 70)
     for i, c in enumerate(ranked, 1):
-        print(f"#{i} {c['name']} (MMSI: {c['mmsi']}) | Score: {c['score']:.3f} | Flag: {c['features'].get('flag', 'Unknown')}")
+        print(f"#{i} {c['name']} (MMSI: {c['mmsi']}) | Score: {c['score']:.3f}")
         is_dark = c['features'].get('is_dark', False)
         print("   Status:", "DARK (Transponder Gap Detected)" if is_dark else "PRESENT")
         for ev in c["evidence"]:

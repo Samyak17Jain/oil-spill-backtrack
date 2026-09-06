@@ -13,19 +13,27 @@ pip install -r requirements.txt
 python scripts/generate_sample_data.py   # writes synthetic SAR scene + AIS tracks
 python scripts/run_pipeline_demo.py      # sanity-check the pipeline in the terminal
 
-# optional: build the real-AIS validation scenario too (see "Two demo scenarios" below)
+# optional: build the real-data scenario too (see "Three demo scenarios" below)
 python scripts/prepare_real_ais_sample.py
-python scripts/generate_real_demo_sar_scene.py
+python scripts/download_real_sar.py          # needs a free Copernicus Data Space Ecosystem account;
+                                              # data/sar/real_scene.png is already committed, so this is
+                                              # only needed if you want to re-download it yourself
 python scripts/run_pipeline_real_data_demo.py
+
+# optional: build the Indian EEZ scenario too
+python scripts/prepare_indian_ais_sample.py
+python scripts/generate_indian_demo_sar_scene.py
+python scripts/run_pipeline_indian_demo.py
 
 uvicorn api.main:app --reload
 ```
 
 Then open http://127.0.0.1:8000/ for the map + ranked candidate list. Use the
-"Synthetic demo" / "Real AIS validation" toggle in the sidebar to switch
-scenarios (the API also takes `?dataset=synthetic|real` on every endpoint).
+three-way toggle in the sidebar ("Synthetic demo" / "Real AIS (Europe)" /
+"🇮🇳 Indian EEZ (Mumbai)") to switch scenarios (the API also takes
+`?dataset=synthetic|real|indian` on every endpoint).
 
-## Two demo scenarios
+## Three demo scenarios
 
 **Synthetic** (`scripts/generate_sample_data.py`) — a fully scripted scenario
 with a planted ground-truth culprit vessel that goes AIS-dark near the spill,
@@ -34,17 +42,27 @@ pipeline correctly ranks the dark vessel highest (0.925 vs. 0.454/0.352). This
 is the clean pitch narrative, and the only scenario that can validate the
 dark-vessel detector against a known ground truth.
 
-**Real AIS validation** (`scripts/prepare_real_ais_sample.py`) — real vessel
-traffic off Ushant, Brittany (English Channel / Bay of Biscay shipping
-approaches), March 2017, from the AIS dataset released with the GeoTrackNet /
-MultitaskAIS maritime-surveillance research project (real messages from a CLS
-coastal AIS receiver, redistributed at
-[dnguyengithub/MultitaskAIS](https://github.com/dnguyengithub/MultitaskAIS) for
-reproducing that paper). 295 real vessels, real MMSIs/speeds/courses/timestamps
-run through the *exact same* ingest/filter/correlation/scoring code, correlated
-against a synthetic SAR scene geolocated to overlap the real traffic (no real
-Sentinel-1 download was available in this environment). This exists to prove
-the pipeline isn't just tuned to fit fabricated CSV quirks.
+**Real AIS + real Sentinel-1** (`scripts/prepare_real_ais_sample.py` +
+`scripts/download_real_sar.py`) — real vessel traffic off Ushant, Brittany
+(English Channel / Bay of Biscay shipping approaches), March 2017, from the
+AIS dataset released with the GeoTrackNet / MultitaskAIS maritime-surveillance
+research project (real messages from a CLS coastal AIS receiver, redistributed
+at [dnguyengithub/MultitaskAIS](https://github.com/dnguyengithub/MultitaskAIS)
+for reproducing that paper), correlated against a **real downloaded Sentinel-1
+GRD scene** (S1A, acquired 2017-03-30T18:04:58Z, via the Copernicus Data Space
+Ecosystem — `data/sar/real_scene.png`/`.json` are committed so you don't need
+your own Copernicus account just to run the demo; `scripts/download_real_sar.py`
+is there if you want to re-fetch it yourself). ~247 real vessels, real
+MMSIs/speeds/courses/timestamps, run through the *exact same*
+ingest/filter/correlation/scoring code as the other two scenarios. This is the
+full end-to-end real-data proof that the pipeline isn't just tuned to fit
+fabricated CSV quirks.
+
+Note: the AIS extraction window is centered on wherever the real Sentinel-1
+scene actually landed (a spot and date Copernicus had available), not on the
+busiest traffic we could find — Sentinel-1's ~6-12 day revisit means a real
+deployment takes whatever pass it can get, so aligning the demo the same way
+is the more honest choice.
 
 Running it surfaced a genuinely useful, honest finding: one vessel
 (MMSI 228315700) gets flagged by the dark-vessel detector with an apparent
@@ -60,22 +78,31 @@ recognizing a vessel's normal recurring route) to tell "this ship always
 leaves range here on schedule" apart from a genuine anomalous gap. Full
 details in `scripts/run_pipeline_real_data_demo.py`'s docstring.
 
-**Indian EEZ Scenario** (`scripts/prepare_indian_ais_sample.py`) — authentic Indian maritime traffic scenario off the Mumbai Coast (Lat 18.95°N, Lon 72.45°E). Supports Indian-flagged vessel parsing (MMSI MID 419, e.g. `MT DESH PRAGATI`), coastal shipping corridors, and transponder dark signal scoring. Demonstrates SIH PS 26143 readiness for Indian coastal waters.
+**Indian EEZ scenario (synthetic)** (`scripts/prepare_indian_ais_sample.py`) —
+a fully scripted scenario in the same style as the "Synthetic demo" above
+(planted culprit, decoy, background traffic), relocated to the Mumbai coast
+with fictional vessel names on real-format Indian-flag MMSIs (MID 419, e.g.
+`MT DESH PRAGATI`). **This is not real Indian AIS data** — NOAA MarineCadastre
+(the original CSV-schema reference) only covers US waters and can't be used
+for an Indian-coast validation, and no free Indian/global AIS source
+(MarineTraffic, Spire, DGShipping/INCOIS T-AIS) was accessible in this
+environment either, which is why the real-data scenario above used a European
+source instead. This scenario exists to exercise `ais_pipeline/ingest.py`'s
+Indian-flag detection and flexible column parsing ahead of a real Indian AIS
+source (INCOIS, DG Shipping NAIS, MarineTraffic, Spire) becoming available —
+`fetch_live_ais_api()` is a stub wired for that, not yet connected to a live
+key.
 
 | Component | Status |
 |---|---|
-| AIS ingest, spatiotemporal filter, AIS-gap ("dark vessel") detection | Real, working (Supports NOAA, European, and Indian EEZ feeds + API client hooks) |
+| AIS ingest, spatiotemporal filter, AIS-gap ("dark vessel") detection | Real, working. Flexible parser auto-detects column variants across NOAA/European/Indian-style CSVs and flags Indian MID 419 MMSIs; `fetch_live_ais_api()` is an unconnected stub for MarineTraffic/Spire/INCOIS |
 | Correlation + feature extraction (distance, time gap, course alignment, dwell) | Real, working |
-| Drift correction (constant-wind backward advection to estimate spill origin) | Real, working; ocean-current advection (OSCAR/HYCOM) is the natural next refinement |
+| Drift correction with live wind | Real, working — `backtracking/wind.py` pulls real ERA5 reanalysis (via the free Open-Meteo archive API, no account needed) vector-averaged over the drift window, with a constant-wind fallback if the API is unreachable. Ocean-current advection (OSCAR/HYCOM) is the natural next refinement |
 | Weighted, explainable scoring + evidence strings | Real, working |
-| FastAPI backend + Leaflet map + ranked-table frontend | Real, working |
+| FastAPI backend + Leaflet map + ranked-table frontend | Real, working — three-way dataset toggle |
 | SAR → spill polygon segmentation | Classical Otsu-threshold + morphology (`segmentation/infer.py`) — no training needed, runs today |
+| Real Sentinel-1 ingestion | Real, working for the "Real AIS (Europe)" scenario — `scripts/download_real_sar.py` authenticates against Copernicus Data Space Ecosystem, searches and downloads a GRD product, crops the VV band to the AOI. The synthetic and Indian scenarios still use a generated stand-in scene |
 | U-Net segmentation model | Architecture + training script written (`segmentation/model.py`, `train.py`) but **not trained** — needs a GPU and a labeled dataset (e.g. the Kaggle "Oil Spill Detection" SAR dataset), not runnable in this environment |
-| Live Sentinel-1 / AIS ingestion | API client stubs written in `ais_pipeline/ingest.py` (`fetch_live_ais_api`) for MarineTraffic/Spire/INCOIS integration. |
-
-## Indian EEZ & Global AIS Ingest Compatibility
-
-`ais_pipeline/ingest.py` provides a flexible parser compatible with NOAA MarineCadastre, European AIS datasets, and Indian coastal sources (INCOIS, DG Shipping NAIS, MarineTraffic, Spire). It auto-detects column variants (`MMSI`, `VesselName`, `Timestamp`, `LAT`, `LON`, `SOG`, `COG`), identifies Indian-flagged vessels (`MID 419`), and includes live API client wrapper stubs (`fetch_live_ais_api`) ready for live key insertion.
 
 ## Repo structure
 
@@ -85,8 +112,8 @@ ais_pipeline/     AIS ingest + spatiotemporal filter + AIS-gap ("dark vessel") d
 backtracking/    drift correction, feature extraction, weighted scoring
 api/              FastAPI backend serving /api/spill, /api/vessels, /api/candidates
 frontend/         Leaflet map + ranked candidate table (vanilla JS, no build step)
-scripts/          sample-data generators (synthetic + real) + CLI pipeline runners
-data/             SAR scenes + AIS CSVs for both demo scenarios (see "Two demo scenarios")
+scripts/          sample-data generators (synthetic + real + Indian) + CLI pipeline runners
+data/             SAR scenes + AIS CSVs for all three demo scenarios (see "Three demo scenarios")
 ```
 
 ## Scoring model

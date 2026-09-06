@@ -1,0 +1,43 @@
+{
+  "source": "Copernicus C3S ERA5 Reanalysis (via Open-Meteo Archive)",
+  "lat": 48.3608,
+  "lon": -4.9398,
+  "detection_time_utc": "2017-03-30T18:04:58",
+  "hours_prior": 6.0,
+  "mean_wind_speed_kmh": 27.82,
+  "mean_wind_from_deg": 167.6,
+  "samples_count": 6,
+  "hourly_samples": [
+    {
+      "time": "2017-03-30T13:00",
+      "wind_speed_kmh": 31.2,
+      "wind_from_deg": 163
+    },
+    {
+      "time": "2017-03-30T14:00",
+      "wind_speed_kmh": 29.0,
+      "wind_from_deg": 166
+    },
+    {
+      "time": "2017-03-30T15:00",
+      "wind_speed_kmh": 27.2,
+      "wind_from_deg": 165
+    },
+    {
+      "time": "2017-03-30T16:00",
+      "wind_speed_kmh": 28.1,
+      "wind_from_deg": 167
+    },
+    {
+      "time": "2017-03-30T17:00",
+      "wind_speed_kmh": 27.2,
+      "wind_from_deg": 172
+    },
+    {
+      "time": "2017-03-30T18:00",
+      "wind_speed_kmh": 24.6,
+      "wind_from_deg": 174
+    }
+  ],
+  "cached": false
+}
