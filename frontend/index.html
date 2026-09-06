@@ -105,7 +105,9 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const API = "";
+const API = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+  ? ""
+  : (window.BACKEND_URL || ""); // Replace empty string with your Render backend URL e.g. "https://oil-spill-api.onrender.com"
 
 function scoreColor(score) {
   // green (ok) -> amber (warn) -> red (danger) as score rises
