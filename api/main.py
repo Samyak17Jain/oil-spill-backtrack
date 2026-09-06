@@ -68,6 +68,17 @@ SCENARIOS = {
         "time_window_hours": 8,
         "max_displayed": 25,
     },
+    "indian": {
+        "sar_png": "indian_demo_scene.png",
+        "sar_json": "indian_demo_scene.json",
+        "ais_csv": "indian_ais_sample.csv",
+        "wind_speed_kmh": 20.0,
+        "wind_from_deg": 290.0,
+        "hours_since_release": 7.0,
+        "bbox_padding_deg": 0.5,
+        "time_window_hours": 24,
+        "max_displayed": 25,
+    },
 }
 
 _cache = {}
