@@ -35,8 +35,10 @@ from segmentation.infer import detect_spill
 from ais_pipeline.ingest import load_ais_csv
 from ais_pipeline.filter import filter_present, find_dark_candidates
 from backtracking.drift import estimate_origin
+from backtracking.wind import fetch_era5_wind
 from backtracking.features import build_candidate_features
 from backtracking.scoring import rank_candidates
+
 
 app = FastAPI(title="Oil Spill Backtracking API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -87,9 +89,21 @@ def run_pipeline(dataset: str):
     detected_lon = spill["centroid"]["lon"]
     detection_time = datetime.fromisoformat(spill["acquisition_time_utc"]).replace(tzinfo=None)
 
+    wind_data = fetch_era5_wind(
+        detected_lat,
+        detected_lon,
+        detection_time,
+        hours_prior=cfg["hours_since_release"],
+        fallback_speed_kmh=cfg["wind_speed_kmh"],
+        fallback_from_deg=cfg["wind_from_deg"],
+    )
+
     origin = estimate_origin(
-        detected_lat, detected_lon, detection_time,
-        cfg["wind_speed_kmh"], cfg["wind_from_deg"], cfg["hours_since_release"],
+        detected_lat,
+        detected_lon,
+        detection_time,
+        hours_since_release=cfg["hours_since_release"],
+        wind_data=wind_data,
     )
     origin_time = datetime.fromisoformat(origin["origin_time_utc"])
 
@@ -126,6 +140,7 @@ def run_pipeline(dataset: str):
     result = {
         "spill": spill,
         "origin": origin,
+        "wind": wind_data,
         "ranked": ranked,
         "tracks": tracks,
         "bbox": bbox,
@@ -138,7 +153,13 @@ def run_pipeline(dataset: str):
 @app.get("/api/spill")
 def get_spill(dataset: str = Query("synthetic")):
     result = run_pipeline(dataset)
-    return {"spill": result["spill"], "origin": result["origin"], "bbox": result["bbox"]}
+    return {
+        "spill": result["spill"],
+        "origin": result["origin"],
+        "bbox": result["bbox"],
+        "wind": result.get("wind"),
+    }
+
 
 
 @app.get("/api/vessels")

@@ -42,9 +42,10 @@ def estimate_origin(
     detected_lat,
     detected_lon,
     detection_time,
-    wind_speed_kmh,
-    wind_from_deg,
-    hours_since_release,
+    wind_speed_kmh=None,
+    wind_from_deg=None,
+    hours_since_release=6.0,
+    wind_data=None,
 ):
     """
     Backward-advects the detected centroid to an estimated release point/time.
@@ -53,6 +54,17 @@ def estimate_origin(
     Oil moves in the direction the wind blows TO, i.e. wind_from_deg + 180.
     We invert that to walk backward from the detection point to the origin.
     """
+    wind_source = "User-specified constant wind"
+    if wind_data is not None:
+        wind_speed_kmh = wind_data.get("mean_wind_speed_kmh", wind_speed_kmh)
+        wind_from_deg = wind_data.get("mean_wind_from_deg", wind_from_deg)
+        wind_source = wind_data.get("source", "ERA5 Reanalysis")
+
+    if wind_speed_kmh is None:
+        wind_speed_kmh = 20.0
+    if wind_from_deg is None:
+        wind_from_deg = 270.0
+
     wind_to_deg = (wind_from_deg + 180) % 360
     drift_speed_kmh = wind_speed_kmh * DRIFT_FACTOR
     total_drift_km = drift_speed_kmh * hours_since_release
@@ -69,9 +81,12 @@ def estimate_origin(
         "origin_lon": origin_lon,
         "origin_time_utc": origin_time.isoformat(),
         "assumed_hours_since_release": hours_since_release,
-        "assumed_wind_speed_kmh": wind_speed_kmh,
-        "assumed_wind_from_deg": wind_from_deg,
+        "assumed_wind_speed_kmh": round(wind_speed_kmh, 2),
+        "assumed_wind_from_deg": round(wind_from_deg, 1),
+        "wind_source": wind_source,
+        "wind_data": wind_data,
         "estimated_drift_km": round(total_drift_km, 2),
-        "method": "constant-wind backward advection (3% wind-drift rule, 15deg deflection); "
+        "method": f"backward advection ({wind_source}, 3% wind-drift rule, 15deg deflection); "
         "ocean-current advection via OSCAR/HYCOM is future work",
     }
+

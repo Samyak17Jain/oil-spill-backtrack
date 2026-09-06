@@ -1,0 +1,53 @@
+{
+  "source": "Copernicus C3S ERA5 Reanalysis (via Open-Meteo Archive)",
+  "lat": 18.87,
+  "lon": 72.74,
+  "detection_time_utc": "2026-08-20T01:30:00",
+  "hours_prior": 8.0,
+  "mean_wind_speed_kmh": 29.15,
+  "mean_wind_from_deg": 268.1,
+  "samples_count": 8,
+  "hourly_samples": [
+    {
+      "time": "2026-08-19T18:00",
+      "wind_speed_kmh": 29.0,
+      "wind_from_deg": 260
+    },
+    {
+      "time": "2026-08-19T19:00",
+      "wind_speed_kmh": 29.8,
+      "wind_from_deg": 262
+    },
+    {
+      "time": "2026-08-19T20:00",
+      "wind_speed_kmh": 30.2,
+      "wind_from_deg": 264
+    },
+    {
+      "time": "2026-08-19T21:00",
+      "wind_speed_kmh": 29.7,
+      "wind_from_deg": 270
+    },
+    {
+      "time": "2026-08-19T22:00",
+      "wind_speed_kmh": 28.0,
+      "wind_from_deg": 275
+    },
+    {
+      "time": "2026-08-19T23:00",
+      "wind_speed_kmh": 28.3,
+      "wind_from_deg": 277
+    },
+    {
+      "time": "2026-08-20T00:00",
+      "wind_speed_kmh": 30.5,
+      "wind_from_deg": 267
+    },
+    {
+      "time": "2026-08-20T01:00",
+      "wind_speed_kmh": 28.8,
+      "wind_from_deg": 271
+    }
+  ],
+  "cached": false
+}

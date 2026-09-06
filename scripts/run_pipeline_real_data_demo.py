@@ -34,6 +34,7 @@ from segmentation.infer import detect_spill
 from ais_pipeline.ingest import load_ais_csv
 from ais_pipeline.filter import filter_present, find_dark_candidates
 from backtracking.drift import estimate_origin
+from backtracking.wind import fetch_era5_wind
 from backtracking.features import build_candidate_features
 from backtracking.scoring import rank_candidates
 
@@ -56,14 +57,29 @@ def main():
     detected_lon = spill["centroid"]["lon"]
     detection_time = datetime.fromisoformat(spill["acquisition_time_utc"]).replace(tzinfo=None)
 
+    wind_data = fetch_era5_wind(
+        detected_lat,
+        detected_lon,
+        detection_time,
+        hours_prior=ASSUMED_HOURS_SINCE_RELEASE,
+        fallback_speed_kmh=ASSUMED_WIND_SPEED_KMH,
+        fallback_from_deg=ASSUMED_WIND_FROM_DEG,
+    )
+
     origin = estimate_origin(
-        detected_lat, detected_lon, detection_time,
-        ASSUMED_WIND_SPEED_KMH, ASSUMED_WIND_FROM_DEG, ASSUMED_HOURS_SINCE_RELEASE,
+        detected_lat,
+        detected_lon,
+        detection_time,
+        hours_since_release=ASSUMED_HOURS_SINCE_RELEASE,
+        wind_data=wind_data,
     )
     origin_time = datetime.fromisoformat(origin["origin_time_utc"])
     print("REAL-DATA VALIDATION RUN (Ushant/Brittany AIS, Mar 2017)")
     print("Detected spill centroid:", detected_lat, detected_lon, "at", detection_time)
-    print("Drift-corrected estimated origin:", origin["origin_lat"], origin["origin_lon"], "at", origin_time, "\n")
+    print("Drift-corrected estimated origin:", origin["origin_lat"], origin["origin_lon"], "at", origin_time)
+    print(f"  Wind source: {origin['wind_source']}")
+    print(f"  Vector-averaged 10m wind: {origin['assumed_wind_speed_kmh']} km/h from {origin['assumed_wind_from_deg']}°")
+    print(f"  Estimated drift: {origin['estimated_drift_km']} km over {origin['assumed_hours_since_release']}h\n")
 
     vessels = load_ais_csv(os.path.join(HERE, "data", "ais", "real_ais_sample.csv"))
     print(f"Loaded {len(vessels)} real vessels from real_ais_sample.csv")
