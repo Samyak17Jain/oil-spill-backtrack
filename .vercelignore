@@ -1,0 +1,16 @@
+# Ignore Python environment, backend code, and datasets for Vercel
+# (Vercel only hosts the static frontend, Render hosts the Python backend)
+api/
+segmentation/
+ais_pipeline/
+backtracking/
+data/
+scripts/
+venv/
+__pycache__/
+*.py
+*.pyc
+requirements.txt
+render.yaml
+README.md
+geo_utils.py
