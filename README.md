@@ -25,6 +25,10 @@ python scripts/prepare_indian_ais_sample.py
 python scripts/generate_indian_demo_sar_scene.py
 python scripts/run_pipeline_indian_demo.py
 
+# optional: enable the trained U-Net (segmentation/unet_spill.pt is already committed;
+# without torch installed, everything falls back to classical Otsu automatically)
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
 uvicorn api.main:app --reload
 ```
 
