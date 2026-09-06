@@ -176,6 +176,22 @@ def segment_scene_unet(img, model_path, min_area_px=200, conf_thresh=0.5):
     prob_full = cv2.resize(prob, (w_orig, h_orig), interpolation=cv2.INTER_LINEAR)
     mask = (prob_full >= conf_thresh).astype(np.uint8) * 255
 
+    # Same plausibility guard as the classical path (see MAX_PLAUSIBLE_DARK_FRACTION
+    # above): this model was trained on the Kaggle SAR oil-spill dataset, and its own
+    # held-out evaluation looks good (segmentation/evaluation_results.png), but it does
+    # not generalize cleanly to our specific scenes -- on both a clean synthetic scene
+    # and our downloaded real Sentinel-1 scene it was observed to classify roughly half
+    # the image as "spill" (a domain-shift / normalization-mismatch problem between the
+    # Kaggle training distribution and how these PNGs were produced), which is exactly
+    # the failure mode this guard exists to catch. Raising here routes back through
+    # detect_spill's existing except-and-fall-back-to-classical path rather than
+    # returning a mask we know is implausible.
+    if (mask > 0).mean() > MAX_PLAUSIBLE_DARK_FRACTION:
+        raise ValueError(
+            f"U-Net predicted {(mask > 0).mean() * 100:.0f}% of the frame as spill -- "
+            f"implausible, likely a domain-shift failure on this scene"
+        )
+
     # Post-processing: morphological cleanup to remove single-pixel artifacts
     kernel = np.ones((5, 5), np.uint8)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
