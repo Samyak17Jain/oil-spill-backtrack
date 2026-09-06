@@ -5,21 +5,26 @@ ranked, explainable list of candidate vessels responsible for a spill.
 
 ## Deployment
 
-`api/main.py` already serves both the API *and* the frontend from one FastAPI
-process (it mounts `frontend/` as static files and serves `index.html` at
-`/`) — same as running it locally. **Deploy only `render.yaml` (one service)
-for a working demo link**: on [render.com](https://render.com), New →
-Blueprint → connect this repo → it picks up `render.yaml` automatically. No
-other configuration needed; the deployed URL serves everything.
+**Live**: https://oil-spill-backtrack-api.onrender.com/ — a single Render
+service running `api/main.py`, which serves both the API and the frontend
+together (it mounts `frontend/` as static files and serves `index.html` at
+`/`, same as running it locally). It's on Render's free tier, so it sleeps
+after inactivity — the first request after a while takes 30-60s to wake up,
+then responds normally.
+
+To redeploy or stand up your own copy: on [render.com](https://render.com),
+New → Blueprint → connect this repo → it picks up `render.yaml`
+automatically. No other configuration needed.
 
 `vercel.json` is also in the repo (for splitting the static frontend onto
-Vercel separately from the Render-hosted API), but it isn't wired up end to
-end — `frontend/index.html`'s `window.BACKEND_URL` fallback is never actually
-set anywhere, so a standalone Vercel deploy would call a relative `/api/...`
-against Vercel's own domain and get nothing back. Skip it unless you
-specifically want the two-service split and are ready to inject
-`window.BACKEND_URL` (e.g. via a Vercel environment variable rendered into
-the page) once you know the Render URL.
+Vercel separately from a Render-hosted API), and `frontend/index.html`'s
+`API` constant falls back to the live Render URL above when not running on
+localhost — so it also works correctly when the page happens to be served
+from that same Render origin (which is the deployment actually in use).
+It has not been tested as an actual separate Vercel deployment; if you want
+a real two-service split pointed at a *different* backend, set
+`window.BACKEND_URL` before this script runs (e.g. injected via a Vercel
+environment variable) rather than relying on the hardcoded fallback.
 
 ## Quickstart
 
