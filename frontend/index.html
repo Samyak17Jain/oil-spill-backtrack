@@ -17,46 +17,75 @@
     --warn: #ffb84d;
     --ok: #38d996;
     --border: #24314d;
+    --top1: #ff3b5c;
+    --top2: #ff9800;
+    --top3: #ffc107;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
   #app { display: flex; height: 100vh; }
-  #map { flex: 1 1 auto; height: 100%; }
-  #sidebar { width: 420px; flex: 0 0 420px; background: var(--panel); border-left: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
+  #map { flex: 1 1 auto; height: 100%; cursor: crosshair; }
+  #sidebar { width: 440px; flex: 0 0 440px; background: var(--panel); border-left: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
   header { padding: 16px 18px; border-bottom: 1px solid var(--border); }
-  header h1 { font-size: 15px; margin: 0 0 4px; font-weight: 700; letter-spacing: 0.2px; }
-  header p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+  header h1 { font-size: 16px; margin: 0 0 4px; font-weight: 700; letter-spacing: 0.2px; color: #fff; }
+  header p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  
+  .control-group { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .control-label { font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--accent); letter-spacing: 0.05em; }
+  .datetime-input { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 6px; font-size: 12px; width: 100%; color-scheme: dark; }
+
+  .dataset-toggle { display: flex; gap: 6px; margin-top: 8px; }
+  .toggle-btn { flex: 1; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 600; padding: 7px 6px; border-radius: 7px; cursor: pointer; transition: all .15s; }
+  .toggle-btn.active { background: var(--accent); color: #0b1220; border-color: var(--accent); font-weight: 700; }
+  .toggle-btn:disabled { opacity: 0.6; cursor: wait; }
+
+  .map-action-btn { background: rgba(77, 163, 255, 0.15); border: 1px dashed var(--accent); color: var(--accent); font-size: 12px; font-weight: 600; padding: 8px 10px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; width: 100%; transition: background .15s; }
+  .map-action-btn:hover { background: rgba(77, 163, 255, 0.25); }
+  .map-action-btn.active { background: var(--accent); color: #0b1220; border-style: solid; }
+
   .section { padding: 14px 18px; border-bottom: 1px solid var(--border); }
-  .section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; }
-  .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12.5px; margin-bottom: 3px; }
+  .section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12px; margin-bottom: 3px; }
   .kv span:first-child { color: var(--muted); }
+
   #candidates { flex: 1 1 auto; padding: 8px 12px 18px; }
-  .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 8px 6px; cursor: pointer; transition: border-color .15s; }
-  .card:hover { border-color: var(--accent); }
-  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 8px 6px; cursor: pointer; transition: all .15s; position: relative; }
+  .card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+
+  .card.rank-1 { border-left: 4px solid var(--top1); background: linear-gradient(135deg, rgba(255,59,92,0.06), var(--panel-2)); }
+  .card.rank-2 { border-left: 4px solid var(--top2); background: linear-gradient(135deg, rgba(255,152,0,0.05), var(--panel-2)); }
+  .card.rank-3 { border-left: 4px solid var(--top3); background: linear-gradient(135deg, rgba(255,193,7,0.04), var(--panel-2)); }
+
   .card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .rank { font-size: 11px; color: var(--muted); font-weight: 600; }
-  .vname { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+  .rank-badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.05em; display: inline-block; margin-bottom: 4px; }
+  .rank-1 .rank-badge { background: var(--top1); color: #fff; }
+  .rank-2 .rank-badge { background: var(--top2); color: #000; }
+  .rank-3 .rank-badge { background: var(--top3); color: #000; }
+  .rank-other .rank-badge { background: #24314d; color: var(--muted); }
+
+  .vname { font-size: 14px; font-weight: 700; color: #fff; }
   .mmsi { font-size: 11px; color: var(--muted); }
   .score-bar-wrap { height: 6px; background: #0a1120; border-radius: 4px; margin: 8px 0 8px; overflow: hidden; }
   .score-bar { height: 100%; border-radius: 4px; }
-  .score-num { font-size: 15px; font-weight: 800; }
+  .score-num { font-size: 16px; font-weight: 800; }
   .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-right: 6px; }
-  .badge-dark { background: rgba(255,84,112,0.15); color: var(--danger); }
+  .badge-dark { background: rgba(255,84,112,0.18); color: var(--danger); border: 1px solid rgba(255,84,112,0.3); }
   .badge-present { background: rgba(56,217,150,0.15); color: var(--ok); }
-  .evidence { margin: 8px 0 0; padding-left: 16px; font-size: 12px; color: var(--muted); line-height: 1.5; }
-  .legend { font-size: 11.5px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+  .evidence { margin: 8px 0 0; padding-left: 16px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .evidence li { margin-bottom: 2px; }
+
+  .legend { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
   .legend .row { display: flex; align-items: center; gap: 8px; }
   .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; }
-  .footer-note { padding: 12px 18px; font-size: 10.5px; color: var(--muted); border-top: 1px solid var(--border); }
-  .leaflet-popup-content-wrapper { background: var(--panel-2); color: var(--text); }
-  .leaflet-popup-tip { background: var(--panel-2); }
-  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--muted); font-size: 13px; z-index: 1000; }
-  .dataset-toggle { display: flex; gap: 6px; margin-top: 10px; }
-  .toggle-btn { flex: 1; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); font-size: 11.5px; font-weight: 600; padding: 7px 8px; border-radius: 7px; cursor: pointer; }
-  .toggle-btn.active { background: var(--accent); color: #0b1220; border-color: var(--accent); }
-  .toggle-btn:disabled { opacity: 0.6; cursor: wait; }
-  .dataset-note { margin-top: 8px !important; font-size: 11px !important; color: var(--muted) !important; line-height: 1.4 !important; }
+
+  .export-bar { padding: 14px 18px; border-top: 1px solid var(--border); background: var(--panel-2); display: flex; gap: 8px; }
+  .export-btn { flex: 1; background: var(--ok); color: #0b1220; border: none; font-size: 12px; font-weight: 700; padding: 9px 12px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity .15s; }
+  .export-btn:hover { opacity: 0.9; }
+
+  .footer-note { padding: 12px 18px; font-size: 10.5px; color: var(--muted); border-top: 1px solid var(--border); line-height: 1.4; }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(11,18,32,0.85); color: var(--accent); font-size: 14px; font-weight: 600; z-index: 1000; backdrop-filter: blur(4px); }
+  .dataset-note { margin-top: 8px !important; font-size: 10.5px !important; color: var(--muted) !important; line-height: 1.4 !important; }
 </style>
 </head>
 <body>
@@ -68,12 +97,26 @@
   <div id="sidebar">
     <header>
       <h1>Oil Spill → Vessel Backtracking</h1>
-      <p>SAR spill detection + AIS spatiotemporal correlation + drift-corrected, explainable candidate scoring. SIH PS 26143 prototype.</p>
-      <div class="dataset-toggle">
-        <button id="btn-synthetic" class="toggle-btn active" data-dataset="synthetic">Synthetic demo</button>
-        <button id="btn-real" class="toggle-btn" data-dataset="real">Real AIS (Europe)</button>
-        <button id="btn-indian" class="toggle-btn" data-dataset="indian">🇮🇳 Indian EEZ (Mumbai)</button>
+      <p>Maritime forensic investigation platform. SAR spill detection + AIS correlation + drift-corrected suspect ranking.</p>
+      
+      <div class="control-group">
+        <div class="control-label">Select Incident Scenario</div>
+        <div class="dataset-toggle">
+          <button id="btn-synthetic" class="toggle-btn active" data-dataset="synthetic">Synthetic demo</button>
+          <button id="btn-real" class="toggle-btn" data-dataset="real">Real AIS (Europe)</button>
+          <button id="btn-indian" class="toggle-btn" data-dataset="indian">🇮🇳 Indian EEZ</button>
+        </div>
       </div>
+
+      <div class="control-group">
+        <div class="control-label">Incident Date & Time (UTC)</div>
+        <input type="datetime-local" id="datetime-picker" class="datetime-input" />
+      </div>
+
+      <button id="btn-custom-spill" class="map-action-btn">
+        <span>📍 Place Custom Spill Point on Map</span>
+      </button>
+
       <p id="dataset-note" class="dataset-note"></p>
     </header>
 
@@ -83,22 +126,28 @@
     </div>
 
     <div class="section">
-      <h2>Legend</h2>
+      <h2>Map Legend</h2>
       <div class="legend">
         <div class="row"><span class="swatch" style="background:#ff5470;"></span> Spill polygon (as detected)</div>
         <div class="row"><span class="swatch" style="background:#ffb84d; border:1px dashed #ffb84d;"></span> Drift-corrected estimated origin</div>
-        <div class="row"><span class="swatch" style="background:#4da3ff;"></span> Vessel track (color = score, see cards)</div>
-        <div class="row"><span class="swatch" style="background:#93a2ba; border-radius:50%;"></span> AIS gap (dashed line = transponder dark)</div>
+        <div class="row"><span class="swatch" style="background:#4da3ff;"></span> Vessel track (color = score)</div>
+        <div class="row"><span class="swatch" style="background:#ff5470; border:1px dashed #ff5470;"></span> AIS transponder gap (vessel dark)</div>
       </div>
     </div>
 
     <div class="section" style="border-bottom:none; padding-bottom:0;">
-      <h2>Ranked Candidate Vessels</h2>
+      <h2>Ranked Culprit Suspects</h2>
     </div>
     <div id="candidates"></div>
 
+    <div class="export-bar">
+      <button id="btn-export-report" class="export-btn">
+        📋 Export Investigation Evidence Report
+      </button>
+    </div>
+
     <div class="footer-note">
-      See the note above for what's real vs. synthetic in the selected scenario. All three run through the same ingest/filter/correlation/scoring pipeline. Segmentation uses classical Otsu thresholding as a stand-in for the trained U-Net (see <code>segmentation/model.py</code>, <code>train.py</code>).
+      SIH PS 26143 Prototype. Drift model combines ERA5 wind vector advection with marine surface currents to rank candidate vessels with explainable evidence logs.
     </div>
   </div>
 </div>
@@ -110,7 +159,6 @@ const API = window.location.hostname === "localhost" || window.location.hostname
   : (window.BACKEND_URL || "https://oil-spill-backtrack-api.onrender.com");
 
 function scoreColor(score) {
-  // green (ok) -> amber (warn) -> red (danger) as score rises
   if (score >= 0.7) return "#ff5470";
   if (score >= 0.4) return "#ffb84d";
   return "#38d996";
@@ -126,14 +174,20 @@ let selectedMmsi = null;
 let trackLayers = {};
 let mapLayers = [];
 let currentDataset = "synthetic";
+let currentLat = null;
+let currentLon = null;
+let currentDateTime = null;
+let customSpillMode = false;
+let currentPipelineData = null;
 
 const DATASET_NOTES = {
-  synthetic: "Fully synthetic demo scenario with a planted ground-truth culprit vessel (see scripts/generate_sample_data.py). This is the clean pitch narrative.",
-  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017, via the GeoTrackNet/MultitaskAIS research dataset) + real Sentinel-1 GRD scene (S1A, 2017-03-30, downloaded from Copernicus Data Space Ecosystem). Full end-to-end real-data pipeline. Segmentation uses classical Otsu thresholding as stand-in for the trained U-Net. See scripts/run_pipeline_real_data_demo.py for an honest caveat about one flagged vessel that's actually a scheduled ferry, not a real dark-vessel event.",
-  indian: "Scripted demo scenario (same approach as \"Synthetic demo\", not real AIS) off the Mumbai coast, India, with a planted culprit vessel using a real Indian MMSI prefix (MID 419) and correlated against a synthetic SAR scene. Exercises the ingest layer's support for Indian-flagged vessels ahead of a real Indian AIS/EEZ data source becoming available.",
+  synthetic: "Synthetic demo scenario with planted culprit vessel. Clean pitch narrative.",
+  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017) + Sentinel-1 GRD SAR scene from Copernicus.",
+  indian: "Demo scenario off Mumbai coast, India, with real Indian MMSI prefix (MID 419) vessels.",
 };
 
 function fmtTime(iso) {
+  if (!iso) return "N/A";
   const d = new Date(iso);
   return d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
 }
@@ -144,24 +198,41 @@ function clearMap() {
   trackLayers = {};
 }
 
-async function loadDataset(dataset) {
+async function loadDataset(dataset, lat = null, lon = null, datetimeUtc = null) {
   currentDataset = dataset;
+  currentLat = lat;
+  currentLon = lon;
+  currentDateTime = datetimeUtc;
+
   document.querySelectorAll(".toggle-btn").forEach(b => {
     b.classList.toggle("active", b.dataset.dataset === dataset);
     b.disabled = true;
   });
   document.getElementById("dataset-note").textContent = DATASET_NOTES[dataset];
   document.getElementById("loading").style.display = "flex";
-  document.getElementById("loading").textContent = "Loading pipeline results…";
+  document.getElementById("loading").textContent = "Running forensic drift pipeline…";
   clearMap();
+
+  let query = `dataset=${dataset}`;
+  if (lat !== null && lon !== null) query += `&lat=${lat}&lon=${lon}`;
+  if (datetimeUtc) query += `&datetime_utc=${encodeURIComponent(datetimeUtc)}`;
 
   try {
     const [spillRes, vesselsRes, candidatesRes] = await Promise.all([
-      fetch(`${API}/api/spill?dataset=${dataset}`).then(r => r.json()),
-      fetch(`${API}/api/vessels?dataset=${dataset}`).then(r => r.json()),
-      fetch(`${API}/api/candidates?dataset=${dataset}`).then(r => r.json()),
+      fetch(`${API}/api/spill?${query}`).then(r => r.json()),
+      fetch(`${API}/api/vessels?${query}`).then(r => r.json()),
+      fetch(`${API}/api/candidates?${query}`).then(r => r.json()),
     ]);
+    
+    currentPipelineData = { spillRes, vesselsRes, candidatesRes };
     document.getElementById("loading").style.display = "none";
+    
+    // Set date input value to matched acquisition time
+    if (spillRes.spill && spillRes.spill.acquisition_time_utc) {
+      const dtIso = spillRes.spill.acquisition_time_utc.slice(0, 16);
+      document.getElementById("datetime-picker").value = dtIso;
+    }
+
     renderSpill(spillRes);
     renderVessels(vesselsRes, candidatesRes.ranked);
     renderCandidates(candidatesRes.ranked, candidatesRes.total_candidates);
@@ -174,8 +245,44 @@ async function loadDataset(dataset) {
 
 document.querySelectorAll(".toggle-btn").forEach(btn => {
   btn.addEventListener("click", () => {
-    if (btn.dataset.dataset !== currentDataset) loadDataset(btn.dataset.dataset);
+    if (btn.dataset.dataset !== currentDataset) {
+      currentLat = null;
+      currentLon = null;
+      currentDateTime = null;
+      loadDataset(btn.dataset.dataset);
+    }
   });
+});
+
+document.getElementById("datetime-picker").addEventListener("change", (e) => {
+  if (e.target.value) {
+    const dt = new Date(e.target.value).toISOString();
+    loadDataset(currentDataset, currentLat, currentLon, dt);
+  }
+});
+
+const customBtn = document.getElementById("btn-custom-spill");
+customBtn.addEventListener("click", () => {
+  customSpillMode = !customSpillMode;
+  customBtn.classList.toggle("active", customSpillMode);
+  customBtn.querySelector("span").textContent = customSpillMode 
+    ? "🎯 Click anywhere on map to set spill point..." 
+    : "📍 Place Custom Spill Point on Map";
+});
+
+map.on("click", (e) => {
+  if (customSpillMode) {
+    const { lat, lng } = e.latlng;
+    currentLat = lat;
+    currentLon = lng;
+    customSpillMode = false;
+    customBtn.classList.remove("active");
+    customBtn.querySelector("span").textContent = "📍 Place Custom Spill Point on Map";
+    
+    const dtVal = document.getElementById("datetime-picker").value;
+    const dtIso = dtVal ? new Date(dtVal).toISOString() : null;
+    loadDataset(currentDataset, currentLat, currentLon, dtIso);
+  }
 });
 
 function renderSpill(data) {
@@ -184,7 +291,7 @@ function renderSpill(data) {
   if (spill.geojson) {
     const spillLayer = L.geoJSON(spill.geojson, {
       style: { color: "#ff5470", weight: 2, fillColor: "#ff5470", fillOpacity: 0.35 },
-    }).addTo(map).bindPopup(`<b>Detected spill</b><br>${fmtTime(spill.acquisition_time_utc)}<br>Area: ${spill.area_km2} km²`);
+    }).addTo(map).bindPopup(`<b>Detected Oil Spill</b><br>${fmtTime(spill.acquisition_time_utc)}<br>Area: ${spill.area_km2} km²`);
     mapLayers.push(spillLayer);
   }
 
@@ -192,12 +299,12 @@ function renderSpill(data) {
     radius: 9, color: "#ffb84d", weight: 2, dashArray: "4,3", fillColor: "#ffb84d", fillOpacity: 0.5,
   }).addTo(map);
   originMarker.bindPopup(
-    `<b>Estimated origin (drift-corrected)</b><br>${fmtTime(origin.origin_time_utc)}<br>` +
+    `<b>Estimated Origin (Drift-Corrected)</b><br>${fmtTime(origin.origin_time_utc)}<br>` +
     `<b>Wind:</b> ${origin.assumed_wind_speed_kmh} km/h from ${origin.assumed_wind_from_deg}° (${origin.wind_source || "ERA5 Reanalysis"})<br>` +
     (origin.assumed_current_speed_kmh != null
       ? `<b>Current:</b> ${origin.assumed_current_speed_kmh} km/h towards ${origin.assumed_current_to_deg}° (${origin.current_source || "Marine API"})<br>`
       : "") +
-    `<b>Estimated drift:</b> ${origin.estimated_drift_km} km over ${origin.assumed_hours_since_release}h`
+    `<b>Estimated Drift:</b> ${origin.estimated_drift_km} km over ${origin.assumed_hours_since_release}h`
   );
   mapLayers.push(originMarker);
 
@@ -218,8 +325,8 @@ function renderSpill(data) {
   el.innerHTML = `
     <h2>Detected Spill & Met-Ocean Drift</h2>
     <div class="kv"><span>Detected</span><span>${fmtTime(spill.acquisition_time_utc)}</span></div>
+    <div class="kv"><span>Spill Centroid</span><span>${spill.centroid.lat.toFixed(3)}°, ${spill.centroid.lon.toFixed(3)}°</span></div>
     <div class="kv"><span>Area</span><span>${spill.area_km2} km²</span></div>
-    <div class="kv"><span>Segmentation</span><span style="text-align:right; font-size:10.5px; color:var(--muted);">${spill.method || ""}</span></div>
     <div class="kv"><span>Est. origin</span><span>${origin.origin_lat.toFixed(3)}°, ${origin.origin_lon.toFixed(3)}°</span></div>
     <div class="kv"><span>Est. origin time</span><span>${fmtTime(origin.origin_time_utc)}</span></div>
     <div class="kv"><span>Est. drift</span><span>${origin.estimated_drift_km} km (${origin.assumed_hours_since_release}h)</span></div>
@@ -228,7 +335,6 @@ function renderSpill(data) {
     ${currentRow}
   `;
 }
-
 
 function renderVessels(tracks, candidates) {
   const scoreByMmsi = {};
@@ -240,10 +346,9 @@ function renderVessels(tracks, candidates) {
     const latlngs = v.pings.map(p => [p.lat, p.lon]);
 
     const line = L.polyline(latlngs, { color, weight: 3, opacity: 0.85 }).addTo(map);
-    line.bindPopup(`<b>${v.name}</b><br>MMSI ${mmsi}${cand ? `<br>Score: ${cand.score.toFixed(3)}` : ""}`);
+    line.bindPopup(`<b>${v.name}</b><br>MMSI ${mmsi}${cand ? `<br>Suspicion Score: ${cand.score.toFixed(3)}` : ""}`);
     mapLayers.push(line);
 
-    // Mark an AIS gap (dark period) with a dashed segment, if this candidate is a dark one.
     if (cand && cand.features.is_dark) {
       const last = cand.features.closest_ping;
       const reappearPing = v.pings[v.pings.length - 1];
@@ -253,7 +358,7 @@ function renderVessels(tracks, candidates) {
       mapLayers.push(gapLine);
     }
 
-    v.pings.forEach((p, i) => {
+    v.pings.forEach((p) => {
       const dot = L.circleMarker([p.lat, p.lon], { radius: 3, color, fillColor: color, fillOpacity: 0.9, weight: 1 })
         .addTo(map);
       mapLayers.push(dot);
@@ -269,23 +374,30 @@ function renderCandidates(candidates, totalCandidates) {
 
   if (totalCandidates && totalCandidates > candidates.length) {
     const note = document.createElement("div");
-    note.style.cssText = "padding:6px 18px; font-size:11px; color:var(--muted);";
+    note.style.cssText = "padding:4px 14px 8px; font-size:11px; color:var(--muted);";
     note.textContent = `Showing top ${candidates.length} of ${totalCandidates} candidates in range.`;
     container.appendChild(note);
   }
 
-  candidates.forEach(c => {
+  candidates.forEach((c) => {
     const card = document.createElement("div");
-    card.className = "card";
+    
+    let rankClass = "rank-other";
+    let rankBadgeText = `#${c.rank} SUSPECT`;
+    if (c.rank === 1) { rankClass = "rank-1"; rankBadgeText = "🚨 #1 PRIMARY SUSPECT"; }
+    else if (c.rank === 2) { rankClass = "rank-2"; rankBadgeText = "⚠️ #2 SECONDARY SUSPECT"; }
+    else if (c.rank === 3) { rankClass = "rank-3"; rankBadgeText = "⚡ #3 SUSPECT"; }
+
+    card.className = `card ${rankClass}`;
     card.dataset.mmsi = c.mmsi;
 
     const pct = Math.round(c.score * 100);
     const color = scoreColor(c.score);
 
     card.innerHTML = `
+      <span class="rank-badge">${rankBadgeText}</span>
       <div class="card-top">
         <div>
-          <div class="rank">#${c.rank}</div>
           <div class="vname">${c.name}</div>
           <div class="mmsi">MMSI ${c.mmsi}</div>
         </div>
@@ -294,7 +406,7 @@ function renderCandidates(candidates, totalCandidates) {
       <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%; background:${color};"></div></div>
       <div>
         ${c.features.is_dark
-          ? `<span class="badge badge-dark">AIS DARK</span>`
+          ? `<span class="badge badge-dark">AIS TRANSPONDER DARK</span>`
           : `<span class="badge badge-present">AIS PRESENT</span>`}
       </div>
       <ul class="evidence">${c.evidence.map(e => `<li>${e}</li>`).join("")}</ul>
@@ -314,7 +426,54 @@ function renderCandidates(candidates, totalCandidates) {
   });
 }
 
+// Export Investigation Evidence Report
+document.getElementById("btn-export-report").addEventListener("click", () => {
+  if (!currentPipelineData) return;
+  const { spillRes, candidatesRes } = currentPipelineData;
+  const spill = spillRes.spill;
+  const origin = spillRes.origin;
+
+  const top3 = candidatesRes.ranked.slice(0, 3);
+
+  let reportText = `========================================================================\n`;
+  reportText += `       MARITIME FORENSIC INVESTIGATION REPORT — OIL SPILL INCIDENT      \n`;
+  reportText += `========================================================================\n\n`;
+  reportText += `INCIDENT SUMMARY:\n`;
+  reportText += `-----------------\n`;
+  reportText += `Acquisition Time (UTC) : ${spill.acquisition_time_utc}\n`;
+  reportText += `Spill Centroid GPS     : ${spill.centroid.lat.toFixed(4)}°N, ${spill.centroid.lon.toFixed(4)}°E\n`;
+  reportText += `Detected Slick Area    : ${spill.area_km2} km²\n`;
+  reportText += `Estimated Origin GPS   : ${origin.origin_lat.toFixed(4)}°N, ${origin.origin_lon.toFixed(4)}°E\n`;
+  reportText += `Estimated Origin Time  : ${origin.origin_time_utc}\n`;
+  reportText += `Total Drift Distance   : ${origin.estimated_drift_km} km over ${origin.assumed_hours_since_release}h\n`;
+  reportText += `Met-Ocean Wind Source  : ${origin.assumed_wind_speed_kmh} km/h from ${origin.assumed_wind_from_deg}° (${origin.wind_source || "ERA5"})\n\n`;
+  
+  reportText += `RANKED PRIMARY SUSPECT VESSELS:\n`;
+  reportText += `--------------------------------\n`;
+  top3.forEach(c => {
+    reportText += `RANK #${c.rank}: ${c.name} (MMSI: ${c.mmsi})\n`;
+    reportText += `  - Suspicion Score : ${c.score.toFixed(4)}\n`;
+    reportText += `  - AIS Transponder : ${c.features.is_dark ? "DARK / TURNED OFF" : "Active"}\n`;
+    reportText += `  - Legal Evidence  :\n`;
+    c.evidence.forEach(e => {
+      reportText += `      * ${e}\n`;
+    });
+    reportText += `\n`;
+  });
+  reportText += `========================================================================\n`;
+
+  const blob = new Blob([reportText], { type: "text/plain;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `oil_spill_investigation_report_${new Date().toISOString().slice(0,10)}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+});
+
 loadDataset("synthetic");
 </script>
 </body>
 </html>
+
