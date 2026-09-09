@@ -19,6 +19,7 @@ Run with:
     uvicorn api.main:app --reload --app-dir .
 Then open http://127.0.0.1:8000/
 """
+import math
 import os
 import sys
 from datetime import datetime
@@ -109,17 +110,22 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
     if datetime_utc is not None:
         spill["acquisition_time_utc"] = datetime_utc
 
-    # Update geojson centroid for custom location if lat/lon overridden
+    # For a custom map-clicked point, replace the real detected polygon with a
+    # placeholder box centered on the click -- there's no actual SAR segmentation
+    # for an arbitrary point, so area_km2 must be recomputed for this box rather
+    # than left as the original scene's (unrelated) detected area.
     if lat is not None and lon is not None and spill.get("geojson"):
-        d_lat = float(lat) - spill["centroid"]["lat"]
-        d_lon = float(lon) - spill["centroid"]["lon"]
-        # Create a clean polygon box around custom point
         half = 0.02
+        km_per_deg_lat = 111.0
+        km_per_deg_lon = 111.0 * math.cos(math.radians(float(lat)))
+        custom_area_km2 = round((2 * half * km_per_deg_lat) * (2 * half * km_per_deg_lon), 3)
+        spill["area_km2"] = custom_area_km2
+        spill["method"] = "placeholder box (custom map-clicked point, not a real detection)"
         spill["geojson"] = {
             "type": "FeatureCollection",
             "features": [{
                 "type": "Feature",
-                "properties": {"area_km2": spill["area_km2"]},
+                "properties": {"area_km2": custom_area_km2},
                 "geometry": {
                     "type": "Polygon",
                     "coordinates": [[

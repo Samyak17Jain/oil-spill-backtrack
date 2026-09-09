@@ -97,7 +97,7 @@
   <div id="sidebar">
     <header>
       <h1>Oil Spill → Vessel Backtracking</h1>
-      <p>Maritime forensic investigation platform. SAR spill detection + AIS correlation + drift-corrected suspect ranking.</p>
+      <p>SAR spill detection + AIS spatiotemporal correlation + drift-corrected, explainable candidate scoring. SIH PS 26143 prototype.</p>
       
       <div class="control-group">
         <div class="control-label">Select Incident Scenario</div>
@@ -136,7 +136,7 @@
     </div>
 
     <div class="section" style="border-bottom:none; padding-bottom:0;">
-      <h2>Ranked Culprit Suspects</h2>
+      <h2>Ranked Candidate Vessels</h2>
     </div>
     <div id="candidates"></div>
 
@@ -181,9 +181,9 @@ let customSpillMode = false;
 let currentPipelineData = null;
 
 const DATASET_NOTES = {
-  synthetic: "Synthetic demo scenario with planted culprit vessel. Clean pitch narrative.",
-  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017) + Sentinel-1 GRD SAR scene from Copernicus.",
-  indian: "Demo scenario off Mumbai coast, India, with real Indian MMSI prefix (MID 419) vessels.",
+  synthetic: "Fully synthetic demo scenario with a planted ground-truth culprit vessel. This is the clean pitch narrative.",
+  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017) + real Sentinel-1 GRD SAR scene from Copernicus. One flagged vessel here is actually a scheduled ferry on its normal route, not a real dark-vessel event -- an honest caveat about false positives, not a bug.",
+  indian: "NOT real Indian AIS data -- a scripted demo scenario (like \"Synthetic demo\") off the Mumbai coast, using a real-format Indian MMSI prefix (MID 419) so the ingest layer's Indian-flag handling has something to exercise, ahead of a real Indian AIS source becoming available.",
 };
 
 function fmtTime(iso) {
@@ -327,6 +327,7 @@ function renderSpill(data) {
     <div class="kv"><span>Detected</span><span>${fmtTime(spill.acquisition_time_utc)}</span></div>
     <div class="kv"><span>Spill Centroid</span><span>${spill.centroid.lat.toFixed(3)}°, ${spill.centroid.lon.toFixed(3)}°</span></div>
     <div class="kv"><span>Area</span><span>${spill.area_km2} km²</span></div>
+    <div class="kv"><span>Segmentation</span><span style="text-align:right; font-size:10.5px; color:var(--muted);">${spill.method || ""}</span></div>
     <div class="kv"><span>Est. origin</span><span>${origin.origin_lat.toFixed(3)}°, ${origin.origin_lon.toFixed(3)}°</span></div>
     <div class="kv"><span>Est. origin time</span><span>${fmtTime(origin.origin_time_utc)}</span></div>
     <div class="kv"><span>Est. drift</span><span>${origin.estimated_drift_km} km (${origin.assumed_hours_since_release}h)</span></div>
@@ -346,7 +347,7 @@ function renderVessels(tracks, candidates) {
     const latlngs = v.pings.map(p => [p.lat, p.lon]);
 
     const line = L.polyline(latlngs, { color, weight: 3, opacity: 0.85 }).addTo(map);
-    line.bindPopup(`<b>${v.name}</b><br>MMSI ${mmsi}${cand ? `<br>Suspicion Score: ${cand.score.toFixed(3)}` : ""}`);
+    line.bindPopup(`<b>${v.name}</b><br>MMSI ${mmsi}${cand ? `<br>Correlation Score: ${cand.score.toFixed(3)}` : ""}`);
     mapLayers.push(line);
 
     if (cand && cand.features.is_dark) {
@@ -383,10 +384,10 @@ function renderCandidates(candidates, totalCandidates) {
     const card = document.createElement("div");
     
     let rankClass = "rank-other";
-    let rankBadgeText = `#${c.rank} SUSPECT`;
-    if (c.rank === 1) { rankClass = "rank-1"; rankBadgeText = "🚨 #1 PRIMARY SUSPECT"; }
-    else if (c.rank === 2) { rankClass = "rank-2"; rankBadgeText = "⚠️ #2 SECONDARY SUSPECT"; }
-    else if (c.rank === 3) { rankClass = "rank-3"; rankBadgeText = "⚡ #3 SUSPECT"; }
+    let rankBadgeText = `#${c.rank} CANDIDATE`;
+    if (c.rank === 1) { rankClass = "rank-1"; rankBadgeText = "🎯 #1 TOP CANDIDATE"; }
+    else if (c.rank === 2) { rankClass = "rank-2"; rankBadgeText = "#2 CANDIDATE"; }
+    else if (c.rank === 3) { rankClass = "rank-3"; rankBadgeText = "#3 CANDIDATE"; }
 
     card.className = `card ${rankClass}`;
     card.dataset.mmsi = c.mmsi;
@@ -436,25 +437,31 @@ document.getElementById("btn-export-report").addEventListener("click", () => {
   const top3 = candidatesRes.ranked.slice(0, 3);
 
   let reportText = `========================================================================\n`;
-  reportText += `       MARITIME FORENSIC INVESTIGATION REPORT — OIL SPILL INCIDENT      \n`;
+  reportText += `      OIL SPILL BACKTRACKING — AUTOMATED CANDIDATE SCREENING REPORT     \n`;
   reportText += `========================================================================\n\n`;
+  reportText += `DISCLAIMER: This is heuristic output from a prototype scoring model\n`;
+  reportText += `(SIH PS 26143), not verified evidence or a legal finding. Scores rank\n`;
+  reportText += `candidates by spatiotemporal correlation with a detected spill; they do\n`;
+  reportText += `not establish fault. See the evidence list per vessel for the basis of\n`;
+  reportText += `each score, and cross-check independently before acting on this output.\n\n`;
   reportText += `INCIDENT SUMMARY:\n`;
   reportText += `-----------------\n`;
   reportText += `Acquisition Time (UTC) : ${spill.acquisition_time_utc}\n`;
   reportText += `Spill Centroid GPS     : ${spill.centroid.lat.toFixed(4)}°N, ${spill.centroid.lon.toFixed(4)}°E\n`;
   reportText += `Detected Slick Area    : ${spill.area_km2} km²\n`;
+  reportText += `Segmentation Method    : ${spill.method || "N/A"}\n`;
   reportText += `Estimated Origin GPS   : ${origin.origin_lat.toFixed(4)}°N, ${origin.origin_lon.toFixed(4)}°E\n`;
   reportText += `Estimated Origin Time  : ${origin.origin_time_utc}\n`;
   reportText += `Total Drift Distance   : ${origin.estimated_drift_km} km over ${origin.assumed_hours_since_release}h\n`;
   reportText += `Met-Ocean Wind Source  : ${origin.assumed_wind_speed_kmh} km/h from ${origin.assumed_wind_from_deg}° (${origin.wind_source || "ERA5"})\n\n`;
-  
-  reportText += `RANKED PRIMARY SUSPECT VESSELS:\n`;
-  reportText += `--------------------------------\n`;
+
+  reportText += `TOP-RANKED CANDIDATE VESSELS:\n`;
+  reportText += `------------------------------\n`;
   top3.forEach(c => {
     reportText += `RANK #${c.rank}: ${c.name} (MMSI: ${c.mmsi})\n`;
-    reportText += `  - Suspicion Score : ${c.score.toFixed(4)}\n`;
-    reportText += `  - AIS Transponder : ${c.features.is_dark ? "DARK / TURNED OFF" : "Active"}\n`;
-    reportText += `  - Legal Evidence  :\n`;
+    reportText += `  - Correlation Score : ${c.score.toFixed(4)}\n`;
+    reportText += `  - AIS Transponder   : ${c.features.is_dark ? "DARK / TURNED OFF" : "Active"}\n`;
+    reportText += `  - Supporting Indicators (heuristic, not verified):\n`;
     c.evidence.forEach(e => {
       reportText += `      * ${e}\n`;
     });
