@@ -84,11 +84,16 @@ SCENARIOS = {
 _cache = {}
 
 
-def run_pipeline(dataset: str):
+def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = None, datetime_utc: str = None):
     if dataset not in SCENARIOS:
         dataset = "synthetic"
-    if dataset in _cache:
+    
+    is_custom = lat is not None or lon is not None or datetime_utc is not None
+    cache_key = f"{dataset}_{lat}_{lon}_{datetime_utc}"
+    if not is_custom and dataset in _cache:
         return _cache[dataset]
+    if is_custom and cache_key in _cache:
+        return _cache[cache_key]
 
     cfg = SCENARIOS[dataset]
 
@@ -96,9 +101,41 @@ def run_pipeline(dataset: str):
         os.path.join(HERE, "data", "sar", cfg["sar_png"]),
         os.path.join(HERE, "data", "sar", cfg["sar_json"]),
     )
+
+    if lat is not None:
+        spill["centroid"]["lat"] = float(lat)
+    if lon is not None:
+        spill["centroid"]["lon"] = float(lon)
+    if datetime_utc is not None:
+        spill["acquisition_time_utc"] = datetime_utc
+
+    # Update geojson centroid for custom location if lat/lon overridden
+    if lat is not None and lon is not None and spill.get("geojson"):
+        d_lat = float(lat) - spill["centroid"]["lat"]
+        d_lon = float(lon) - spill["centroid"]["lon"]
+        # Create a clean polygon box around custom point
+        half = 0.02
+        spill["geojson"] = {
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "properties": {"area_km2": spill["area_km2"]},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                        [float(lon) - half, float(lat) - half],
+                        [float(lon) + half, float(lat) - half],
+                        [float(lon) + half, float(lat) + half],
+                        [float(lon) - half, float(lat) + half],
+                        [float(lon) - half, float(lat) - half]
+                    ]]
+                }
+            }]
+        }
+
     detected_lat = spill["centroid"]["lat"]
     detected_lon = spill["centroid"]["lon"]
-    detection_time = datetime.fromisoformat(spill["acquisition_time_utc"]).replace(tzinfo=None)
+    detection_time = datetime.fromisoformat(spill["acquisition_time_utc"].replace("Z", "+00:00")).replace(tzinfo=None)
 
     wind_data = fetch_era5_wind(
         detected_lat,
@@ -157,13 +194,16 @@ def run_pipeline(dataset: str):
         "bbox": bbox,
         "total_candidates": total_candidates,
     }
-    _cache[dataset] = result
+    if is_custom:
+        _cache[cache_key] = result
+    else:
+        _cache[dataset] = result
     return result
 
 
 @app.get("/api/spill")
-def get_spill(dataset: str = Query("synthetic")):
-    result = run_pipeline(dataset)
+def get_spill(dataset: str = Query("synthetic"), lat: float = None, lon: float = None, datetime_utc: str = None):
+    result = run_pipeline(dataset, lat, lon, datetime_utc)
     return {
         "spill": result["spill"],
         "origin": result["origin"],
@@ -173,18 +213,17 @@ def get_spill(dataset: str = Query("synthetic")):
     }
 
 
-
-
 @app.get("/api/vessels")
-def get_vessels(dataset: str = Query("synthetic")):
-    result = run_pipeline(dataset)
+def get_vessels(dataset: str = Query("synthetic"), lat: float = None, lon: float = None, datetime_utc: str = None):
+    result = run_pipeline(dataset, lat, lon, datetime_utc)
     return result["tracks"]
 
 
 @app.get("/api/candidates")
-def get_candidates(dataset: str = Query("synthetic")):
-    result = run_pipeline(dataset)
+def get_candidates(dataset: str = Query("synthetic"), lat: float = None, lon: float = None, datetime_utc: str = None):
+    result = run_pipeline(dataset, lat, lon, datetime_utc)
     return {"ranked": result["ranked"], "total_candidates": result["total_candidates"]}
+
 
 
 @app.get("/api/health")
