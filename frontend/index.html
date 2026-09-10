@@ -246,7 +246,7 @@
 <div class="site-header">
   <div class="brand-lockup">
     <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div><div class="brand-name">NOCTURNE</div><div class="brand-subtitle">Maritime forensics</div></div>
+    <div><div class="brand-name">NOCTURNE</div><div class="brand-subtitle">Vessel correlation console</div></div>
   </div>
   <div class="header-context"><span class="context-dot"></span><span>LIVE FEED · <time id="feed-clock">--:-- UTC</time></span><span class="header-divider"></span> SAR / AIS / DRIFT</div>
 </div>
@@ -262,7 +262,7 @@
       <button class="map-tool" id="btn-reset-map" type="button">Reset view</button>
     </div>
     <div class="map-title-card">
-      <span class="map-kicker">Case 01 / Active</span>
+      <span class="map-kicker">Scenario · Active</span>
       <strong>Spill source review</strong>
       <span>Detection · drift · vessel trace</span>
     </div>
@@ -291,7 +291,7 @@
       <div class="sidebar-nav" aria-label="Sidebar views">
         <button class="side-nav active" type="button" data-side-view="overview">Overview</button>
         <button class="side-nav" type="button" data-side-view="activity">Activity</button>
-        <button class="side-nav" id="btn-open-casefile" type="button">Casefile ↗</button>
+        <button class="side-nav" id="btn-open-casefile" type="button">Full report ↗</button>
       </div>
       
       <div class="control-group">
@@ -359,10 +359,10 @@
 </div>
 
 <section id="dossier-page" aria-hidden="true">
-  <div class="dossier-topbar"><button id="btn-close-casefile" type="button">← Back to map</button><span>CASEFILE / <b id="dossier-id">--</b></span><button id="btn-export-casefile" type="button">Export brief ↗</button></div>
+  <div class="dossier-topbar"><button id="btn-close-casefile" type="button">← Back to map</button><span>REPORT / <b id="dossier-id">--</b></span><button id="btn-export-casefile" type="button">Export brief ↗</button></div>
   <div class="dossier-layout">
     <aside class="dossier-rail"><div class="dossier-wordmark">NOCTURNE</div><p>Incident record</p><button class="dossier-tab active" data-dossier-tab="incident">Incident</button><button class="dossier-tab" data-dossier-tab="vessels">Vessel matrix</button><button class="dossier-tab" data-dossier-tab="method">Method notes</button></aside>
-    <main class="dossier-main"><div class="dossier-eyebrow">Investigation dossier</div><h1 id="dossier-title">Spill source review</h1><p id="dossier-subtitle">Load a scenario to view the detailed record.</p><div id="dossier-content"></div></main>
+    <main class="dossier-main"><div class="dossier-eyebrow">Incident report (automated, not verified)</div><h1 id="dossier-title">Spill source review</h1><p id="dossier-subtitle">Load a scenario to view the detailed record.</p><div id="dossier-content"></div></main>
   </div>
 </section>
 
@@ -380,8 +380,8 @@ function scoreColor(score) {
 
 const map = L.map("map", { zoomControl: true }).setView([18.87, 72.74], 10);
 const defaultMapView = { center: [18.87, 72.74], zoom: 10 };
-L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
-  attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "&copy; OpenStreetMap contributors",
   maxZoom: 18,
 }).addTo(map);
 L.control.scale({ imperial: false, position: "bottomright" }).addTo(map);
@@ -419,9 +419,9 @@ let weekAnchorDate = null;
 let lastLoadedAt = null;
 
 const DATASET_NOTES = {
-  synthetic: "Scenario snapshot: a synthetic incident with a planted ground-truth vessel. Pick a time to replay the investigation window.",
-  real: "Scenario snapshot: real AIS traffic off Ushant/Brittany from March 2017. The selected time is sent with every replay; source coverage is limited to this supplied scene.",
-  indian: "Scenario snapshot: a scripted Mumbai-coast demo using an Indian-format MMSI. Pick a time or add a custom spill point to explore the workflow.",
+  synthetic: "Fully synthetic scenario: a planted ground-truth vessel, not real-world data. Pick a time to replay the reconstruction window.",
+  real: "Real AIS traffic off Ushant/Brittany, France (Mar 2017) + a real Sentinel-1 SAR scene from Copernicus. One flagged vessel here is a scheduled ferry on its normal route, not a real dark-vessel event -- a disclosed false positive, not a bug.",
+  indian: "NOT real Indian AIS data -- a scripted demo (like the synthetic scenario) off the Mumbai coast, using a real-format Indian MMSI prefix so the ingest layer's Indian-flag handling has something to exercise.",
 };
 
 function fmtTime(iso) {
@@ -744,6 +744,7 @@ function renderSpill(data) {
     <h2>Incident at a glance</h2>
     <div class="kv"><span>Detected</span><span>${fmtTime(spill.acquisition_time_utc)}</span></div>
     <div class="kv"><span>Slick extent</span><span>${spill.area_km2} km²</span></div>
+    <div class="kv"><span>Segmentation</span><span style="text-align:right; font-size:10px; color:var(--muted);">${spill.method || "N/A"}</span></div>
     <div class="kv"><span>Backtrack</span><span>${origin.estimated_drift_km} km / ${origin.assumed_hours_since_release}h</span></div>
     <button class="inline-detail-btn" type="button" data-open-casefile>Open full incident notes →</button>
   `;
@@ -831,7 +832,7 @@ function renderCandidates(candidates, totalCandidates) {
       </div>
       <div class="ship-comment"><span>TRACE NOTE</span>${c.evidence[0] || "No trace note available."}</div>
       <ul class="evidence">${c.evidence.map(e => `<li>${e}</li>`).join("")}</ul>
-      <button class="candidate-dossier-btn" type="button">View dossier →</button>
+      <button class="candidate-dossier-btn" type="button">View details →</button>
     `;
 
     card.addEventListener("click", () => {
@@ -856,7 +857,7 @@ function renderCandidates(candidates, totalCandidates) {
     const more = document.createElement("button");
     more.className = "view-all-btn";
     more.type = "button";
-    more.textContent = `View all ${candidates.length} candidates in casefile →`;
+    more.textContent = `View all ${candidates.length} candidates →`;
     more.addEventListener("click", () => openCasefile());
     container.appendChild(more);
   }
