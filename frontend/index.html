@@ -5,51 +5,69 @@
 <title>Oil Spill Vessel Backtracking — SIH PS 26143</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --bg: #0b1220;
-    --panel: #121b2e;
-    --panel-2: #17233b;
-    --text: #e6edf7;
-    --muted: #93a2ba;
-    --accent: #4da3ff;
-    --danger: #ff5470;
-    --warn: #ffb84d;
-    --ok: #38d996;
-    --border: #24314d;
-    --top1: #ff3b5c;
-    --top2: #ff9800;
-    --top3: #ffc107;
+    --bg: #071a23;
+    --panel: #0d2630;
+    --panel-2: #12343d;
+    --panel-3: #174650;
+    --text: #e9f5f2;
+    --muted: #91b4b3;
+    --accent: #5ce1c2;
+    --accent-2: #73b7ff;
+    --danger: #ff6f7d;
+    --warn: #ffc857;
+    --ok: #5ce1c2;
+    --border: rgba(154, 224, 215, 0.16);
+    --top1: #ff6f7d;
+    --top2: #ffc857;
+    --top3: #73b7ff;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
-  #app { display: flex; height: 100vh; }
-  #map { flex: 1 1 auto; height: 100%; cursor: crosshair; }
-  #sidebar { width: 440px; flex: 0 0 440px; background: var(--panel); border-left: 1px solid var(--border); overflow-y: auto; display: flex; flex-direction: column; }
-  header { padding: 16px 18px; border-bottom: 1px solid var(--border); }
-  header h1 { font-size: 16px; margin: 0 0 4px; font-weight: 700; letter-spacing: 0.2px; color: #fff; }
-  header p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: "DM Sans", sans-serif; }
+  body { background: radial-gradient(circle at 12% 8%, #123a42 0, transparent 36%), var(--bg); }
+  #app { display: flex; height: 100vh; gap: 14px; padding: 14px; }
+  #map-shell { position: relative; flex: 1 1 auto; min-width: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.28); }
+  #map { height: 100%; cursor: crosshair; }
+  #sidebar { width: 440px; flex: 0 0 440px; background: rgba(13,38,48,.96); border: 1px solid var(--border); border-radius: 18px; overflow-y: auto; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.22); }
+  header { padding: 24px 22px 18px; border-bottom: 1px solid var(--border); }
+  header h1 { font-family: "Space Grotesk", sans-serif; font-size: 22px; line-height: 1.08; margin: 0 0 8px; font-weight: 700; letter-spacing: -.03em; color: #fff; }
+  header p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .eyebrow { color: var(--accent); font-size: 10px; text-transform: uppercase; font-weight: 700; letter-spacing: .14em; margin-bottom: 9px; }
+  .map-hud { position: absolute; z-index: 500; top: 18px; left: 18px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+  .hud-pill { background: rgba(7,26,35,.88); border: 1px solid rgba(154,224,215,.28); border-radius: 999px; padding: 8px 12px; font-size: 11px; color: var(--text); backdrop-filter: blur(8px); }
+  .hud-pill strong { color: var(--accent); margin-right: 5px; }
   
-  .control-group { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .control-label { font-size: 11px; text-transform: uppercase; font-weight: 700; color: var(--accent); letter-spacing: 0.05em; }
-  .datetime-input { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 6px; font-size: 12px; width: 100%; color-scheme: dark; }
+  .control-group { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+  .control-label { font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--accent); letter-spacing: .12em; }
+  .datetime-input { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); padding: 10px 11px; border-radius: 9px; font-size: 12px; width: 100%; color-scheme: dark; }
 
   .dataset-toggle { display: flex; gap: 6px; margin-top: 8px; }
-  .toggle-btn { flex: 1; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 600; padding: 7px 6px; border-radius: 7px; cursor: pointer; transition: all .15s; }
-  .toggle-btn.active { background: var(--accent); color: #0b1220; border-color: var(--accent); font-weight: 700; }
+  .toggle-btn { flex: 1; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted); font-size: 11px; font-weight: 600; padding: 9px 6px; border-radius: 9px; cursor: pointer; transition: all .15s; }
+  .toggle-btn.active { background: var(--accent); color: #062129; border-color: var(--accent); font-weight: 700; }
   .toggle-btn:disabled { opacity: 0.6; cursor: wait; }
 
-  .map-action-btn { background: rgba(77, 163, 255, 0.15); border: 1px dashed var(--accent); color: var(--accent); font-size: 12px; font-weight: 600; padding: 8px 10px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; width: 100%; transition: background .15s; }
-  .map-action-btn:hover { background: rgba(77, 163, 255, 0.25); }
-  .map-action-btn.active { background: var(--accent); color: #0b1220; border-style: solid; }
+  .map-action-btn { background: rgba(92,225,194,.10); border: 1px dashed var(--accent); color: var(--accent); font-size: 12px; font-weight: 600; padding: 10px; border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 7px; width: 100%; transition: background .15s; }
+  .map-action-btn:hover { background: rgba(92,225,194,.2); }
+  .map-action-btn.active { background: var(--accent); color: #062129; border-style: solid; }
+  .week-nav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 2px; }
+  .day-btn { min-width: 0; padding: 7px 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); color: var(--muted); cursor: pointer; font: 600 10px "DM Sans", sans-serif; }
+  .day-btn span { display: block; font-size: 9px; margin-bottom: 2px; opacity: .7; }
+  .day-btn.active { background: var(--accent-2); border-color: var(--accent-2); color: #071a23; }
+  .refresh-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .refresh-btn { background: transparent; color: var(--accent); border: 0; cursor: pointer; font: 700 11px "DM Sans", sans-serif; padding: 3px 0; }
+  .freshness { color: var(--muted); font-size: 10px; }
 
-  .section { padding: 14px 18px; border-bottom: 1px solid var(--border); }
-  .section h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
-  .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12px; margin-bottom: 3px; }
+  .section { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+  .section h2 { font-family: "Space Grotesk", sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--text); margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; font-size: 11px; margin-bottom: 5px; }
   .kv span:first-child { color: var(--muted); }
 
-  #candidates { flex: 1 1 auto; padding: 8px 12px 18px; }
-  .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 8px 6px; cursor: pointer; transition: all .15s; position: relative; }
+  #candidates { flex: 1 1 auto; padding: 8px 14px 18px; }
+  .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 8px 0; cursor: pointer; transition: all .15s; position: relative; }
   .card:hover { border-color: var(--accent); transform: translateY(-1px); }
   .card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
 
@@ -79,42 +97,224 @@
   .legend .row { display: flex; align-items: center; gap: 8px; }
   .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; }
 
-  .export-bar { padding: 14px 18px; border-top: 1px solid var(--border); background: var(--panel-2); display: flex; gap: 8px; }
-  .export-btn { flex: 1; background: var(--ok); color: #0b1220; border: none; font-size: 12px; font-weight: 700; padding: 9px 12px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity .15s; }
+  .export-bar { padding: 14px 20px; border-top: 1px solid var(--border); background: var(--panel-2); display: flex; gap: 8px; }
+  .export-btn { flex: 1; background: var(--accent); color: #062129; border: none; font-size: 12px; font-weight: 700; padding: 11px 12px; border-radius: 9px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity .15s; }
   .export-btn:hover { opacity: 0.9; }
 
-  .footer-note { padding: 12px 18px; font-size: 10.5px; color: var(--muted); border-top: 1px solid var(--border); line-height: 1.4; }
-  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(11,18,32,0.85); color: var(--accent); font-size: 14px; font-weight: 600; z-index: 1000; backdrop-filter: blur(4px); }
+  .footer-note { padding: 12px 20px; font-size: 10.5px; color: var(--muted); border-top: 1px solid var(--border); line-height: 1.4; }
+  #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(7,26,35,.86); color: var(--accent); font-size: 14px; font-weight: 600; z-index: 1000; backdrop-filter: blur(6px); }
   .dataset-note { margin-top: 8px !important; font-size: 10.5px !important; color: var(--muted) !important; line-height: 1.4 !important; }
+  .leaflet-control-zoom a { background: #0d2630 !important; color: var(--text) !important; border-color: var(--border) !important; }
+
+  /* Command-centre layout: midnight navy, sea-glass, and coral alert accents. */
+  :root { --bg:#07111f; --panel:#0c1b2e; --panel-2:#10243b; --panel-3:#173553; --text:#eef5ff; --muted:#91a9c4; --accent:#36d3b7; --accent-2:#64a8ff; --danger:#ff657c; --warn:#f7bc5e; --border:rgba(149,181,222,.18); --top1:#ff657c; --top2:#f7bc5e; --top3:#64a8ff; }
+  body { background: radial-gradient(circle at 7% 5%, #173653 0, transparent 31%), radial-gradient(circle at 94% 100%, #0b3a44 0, transparent 35%), var(--bg); }
+  #app { gap:18px; padding:18px; max-width:1800px; margin:auto; }
+  #map-shell { border-radius:22px; border-color:rgba(153,191,232,.27); background:#0b1b2d; box-shadow:0 28px 80px rgba(0,0,0,.38); }
+  #map-shell::after { content:""; position:absolute; z-index:401; inset:0; border:1px solid rgba(255,255,255,.08); border-radius:22px; pointer-events:none; }
+  #sidebar { width:410px; flex-basis:410px; border-radius:22px; background:rgba(12,27,46,.96); border-color:rgba(153,191,232,.22); box-shadow:0 28px 80px rgba(0,0,0,.30); }
+  header { padding:25px 22px 20px; background:linear-gradient(150deg,rgba(34,71,108,.38),transparent 56%); }
+  header h1 { font-size:25px; letter-spacing:-.045em; }
+  .eyebrow { color:#78b8ff; }
+  .map-hud { top:22px; left:22px; gap:7px; }
+  .hud-pill { background:rgba(7,17,31,.84); border-color:rgba(161,201,240,.3); box-shadow:0 8px 25px rgba(0,0,0,.22); }
+  .hud-pill strong { color:var(--accent); }
+  .map-toolbar { position:absolute; z-index:500; right:18px; top:18px; display:flex; padding:5px; gap:3px; border:1px solid rgba(161,201,240,.25); border-radius:12px; background:rgba(7,17,31,.84); backdrop-filter:blur(10px); }
+  .map-tool { border:0; border-radius:8px; padding:8px 10px; background:transparent; color:var(--text); font:600 11px "DM Sans",sans-serif; cursor:pointer; }
+  .map-tool:hover, .map-tool.active { background:rgba(100,168,255,.18); color:#a9d0ff; }
+  .map-status { position:absolute; z-index:500; left:18px; right:18px; bottom:18px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 13px; border:1px solid rgba(161,201,240,.22); border-radius:12px; background:linear-gradient(90deg,rgba(7,17,31,.92),rgba(7,17,31,.73)); backdrop-filter:blur(10px); font-size:11px; color:var(--muted); }
+  .map-status strong { color:var(--text); font-size:12px; }
+  .status-dot { display:inline-block; width:7px; height:7px; background:var(--accent); border-radius:50%; margin-right:7px; box-shadow:0 0 0 4px rgba(54,211,183,.13); }
+  .dashboard-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:18px; }
+  .stat { min-width:0; padding:10px 8px; border:1px solid var(--border); border-radius:11px; background:rgba(5,16,29,.3); }
+  .stat-label { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  .stat-value { display:block; margin-top:5px; font:700 15px "Space Grotesk",sans-serif; color:#fff; }
+  .control-group { margin-top:17px; }
+  .toggle-btn { background:rgba(4,15,28,.44); border-color:rgba(153,191,232,.18); padding:9px 5px; }
+  .toggle-btn.active { background:#64a8ff; color:#07111f; border-color:#64a8ff; }
+  .datetime-input { background:rgba(4,15,28,.5); border-color:rgba(153,191,232,.22); }
+  .day-btn { background:rgba(4,15,28,.44); border-color:rgba(153,191,232,.16); }
+  .day-btn.active { background:rgba(100,168,255,.24); border-color:#64a8ff; color:#c9e0ff; }
+  .map-action-btn { border-style:solid; border-color:rgba(54,211,183,.55); background:rgba(54,211,183,.09); }
+  .section { padding:17px 20px; }
+  .section h2 { color:#dceaff; }
+  .card { background:linear-gradient(135deg,rgba(23,53,83,.85),rgba(10,25,43,.93)); border-color:rgba(153,191,232,.18); }
+  .card.rank-1 { background:linear-gradient(135deg,rgba(255,101,124,.13),rgba(16,36,59,.94)); }
+  .card.rank-2 { background:linear-gradient(135deg,rgba(247,188,94,.11),rgba(16,36,59,.94)); }
+  .card.rank-3 { background:linear-gradient(135deg,rgba(100,168,255,.12),rgba(16,36,59,.94)); }
+  .score-bar-wrap { background:#07111f; }
+  .export-bar { background:rgba(5,16,29,.36); }
+  .export-btn { background:linear-gradient(135deg,#48d8bd,#7aaeff); color:#07111f; }
+  .footer-note { background:rgba(5,16,29,.2); }
+  .leaflet-control-zoom { margin-top:78px !important; }
+  @media (max-width: 900px) { .map-toolbar { top:auto; bottom:62px; right:12px; } .map-status { bottom:12px; left:12px; right:12px; } .dashboard-stats { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width: 900px) { #app { height: auto; min-height: 100vh; flex-direction: column; padding: 8px; } #map-shell { height: 52vh; min-height: 360px; } #sidebar { width: 100%; flex-basis: auto; } }
+
+  /* Final visual system — deep ocean, electric teal, violet incident, coral risk. */
+  :root { --bg:#07131d; --panel:#0b1d2b; --panel-2:#10283a; --panel-3:#183a50; --text:#f2f8fb; --muted:#98afbd; --accent:#34d8bd; --accent-2:#78aefc; --danger:#ff7a64; --warn:#f5c76d; --border:rgba(163,201,220,.18); --top1:#ff7a64; --top2:#f5c76d; --top3:#78aefc; }
+  body { min-height:100vh; background:radial-gradient(700px 450px at 5% 0%,#123a4c 0%,transparent 70%),radial-gradient(650px 420px at 100% 100%,#132b48 0%,transparent 76%),#07131d; }
+  .site-header { height:82px; max-width:1800px; margin:0 auto; padding:18px 28px 10px; display:flex; align-items:center; justify-content:space-between; color:var(--muted); }
+  .brand-lockup { display:flex; align-items:center; gap:11px; }
+  .brand-mark { width:34px; height:34px; display:flex; align-items:flex-end; justify-content:center; gap:3px; padding-bottom:7px; border-radius:11px; background:linear-gradient(145deg,#42dfc3,#558cf5); box-shadow:0 8px 24px rgba(52,216,189,.22); }
+  .brand-mark span { display:block; width:4px; border-radius:4px; background:#06202a; } .brand-mark span:nth-child(1){height:8px}.brand-mark span:nth-child(2){height:14px}.brand-mark span:nth-child(3){height:20px}
+  .brand-name { color:#f4fbff; font:700 15px/1 "Space Grotesk",sans-serif; letter-spacing:.13em; }.brand-subtitle { margin-top:5px; font-size:10px; letter-spacing:.06em; text-transform:uppercase; }
+  .header-context { font-size:11px; display:flex; align-items:center; gap:9px; }.context-dot { width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 4px rgba(52,216,189,.11); }.header-divider { height:14px; width:1px; background:var(--border); }
+  #app { height:calc(100vh - 82px); padding:10px 28px 28px; gap:20px; }
+  #map-shell { border-radius:24px; border:1px solid rgba(173,209,227,.25); box-shadow:0 35px 90px rgba(0,0,0,.34); }
+  #map-shell::after { border-radius:24px; }
+  #sidebar { width:425px; flex-basis:425px; border-radius:24px; border-color:rgba(173,209,227,.22); background:linear-gradient(150deg,rgba(18,45,65,.98),rgba(8,24,38,.98)); }
+  header { padding:25px 24px 21px; background:radial-gradient(circle at 100% 0%,rgba(92,143,217,.18),transparent 38%),linear-gradient(145deg,rgba(20,57,78,.66),transparent 64%); }
+  header h1 { font-size:27px; max-width:340px; line-height:1.02; }.eyebrow { color:#7eb8ff; letter-spacing:.16em; }
+  .dashboard-stats { margin-top:20px; gap:9px; }.stat { padding:11px 10px; border-radius:12px; background:rgba(5,18,30,.44); border-color:rgba(170,211,229,.18); }.stat-value { font-size:17px; }
+  .control-label { color:#9ec5ff; }.toggle-btn { min-height:41px; border-radius:10px; font-size:10px; }.toggle-btn.active { background:linear-gradient(135deg,#80b4ff,#5a92e9); color:#061522; }
+  .datetime-input { border-radius:10px; min-height:42px; }.day-btn { min-height:44px; border-radius:9px; }.day-btn.active { background:rgba(120,174,252,.22); color:#d9e9ff; }
+  .map-action-btn { margin-top:15px; min-height:43px; border-radius:11px; background:linear-gradient(90deg,rgba(52,216,189,.14),rgba(103,155,248,.13)); border-color:rgba(73,215,197,.58); }.map-action-btn:hover { background:linear-gradient(90deg,rgba(52,216,189,.25),rgba(103,155,248,.23)); }
+  .dataset-note { padding:9px 10px; border-left:2px solid #5f9df4; border-radius:2px; background:rgba(9,25,39,.45); }
+  .section { padding:18px 22px; }.section h2 { font-size:11px; letter-spacing:.13em; }.kv { font-size:11.5px; padding:3px 0; }
+  .legend { gap:8px; }.swatch { width:11px; height:11px; border-radius:50%; box-shadow:0 0 0 3px rgba(255,255,255,.04); }
+  .card { margin:9px 0; padding:15px; border-radius:14px; background:linear-gradient(125deg,rgba(28,61,83,.88),rgba(9,27,43,.98)); }.card:hover { box-shadow:0 12px 24px rgba(0,0,0,.17); }.card.rank-1 { border-left-color:#ff7a64; background:linear-gradient(125deg,rgba(255,122,100,.14),rgba(12,32,48,.97)); }.card.rank-2 { border-left-color:#f5c76d; }.card.rank-3 { border-left-color:#78aefc; }.rank-badge { border-radius:999px; padding:4px 8px; }.badge-dark { color:#ff9a7f; background:rgba(255,122,100,.13); border-color:rgba(255,122,100,.3); }
+  .export-bar { padding:16px 22px; background:rgba(7,20,32,.6); }.export-btn { min-height:44px; border-radius:11px; background:linear-gradient(112deg,#37d5bb,#72a7fb); box-shadow:0 8px 18px rgba(52,216,189,.15); }.footer-note { padding:14px 22px; }
+  .map-hud { top:20px; left:20px; }.hud-pill { padding:8px 11px; border-color:rgba(194,219,231,.3); }.map-title-card { position:absolute; z-index:500; top:68px; left:20px; display:flex; flex-direction:column; gap:4px; max-width:270px; padding:13px 14px; border-radius:13px; background:linear-gradient(135deg,rgba(6,20,32,.91),rgba(8,27,44,.73)); border:1px solid rgba(187,215,230,.18); backdrop-filter:blur(12px); box-shadow:0 10px 28px rgba(0,0,0,.2); }.map-title-card strong { font:600 14px "Space Grotesk",sans-serif; letter-spacing:-.02em; }.map-title-card > span:last-child { font-size:10px; color:#a8bdc8; }.map-kicker { color:#78b5ff; font-size:9px; text-transform:uppercase; letter-spacing:.14em; font-weight:700; }
+  .map-toolbar { top:20px; right:20px; border-radius:13px; padding:5px; }.map-tool { padding:9px 11px; }.map-status { bottom:20px; left:20px; right:20px; border-radius:13px; padding:12px 14px; }.leaflet-control-zoom { margin-top:155px!important; }
+  @media (max-width:900px) { .site-header{height:68px;padding:13px 14px 8px}.header-context{display:none}#app{height:auto;min-height:calc(100vh - 68px);padding:8px 12px 14px}.map-title-card{top:67px;max-width:230px}.map-toolbar{top:auto;bottom:66px;right:12px}.map-status{bottom:12px;left:12px;right:12px}.map-status span:last-child{display:none}#sidebar{width:100%;flex-basis:auto}.leaflet-control-zoom{margin-top:150px!important;} }
+
+  /* Nocturne: restrained ink, indigo light, and purpose-built cartographic texture. */
+  :root { --bg:#080811; --panel:#10101c; --panel-2:#171725; --panel-3:#22213a; --text:#f3f1fa; --muted:#a4a1b8; --accent:#b1a6ff; --accent-2:#7f8cff; --danger:#ff8a73; --warn:#e8bf73; --border:rgba(202,197,239,.14); --top1:#ff8a73; --top2:#e8bf73; --top3:#9ea9ff; }
+  body { background:radial-gradient(900px 500px at 0 0,#202047 0%,transparent 62%),radial-gradient(800px 500px at 100% 100%,#17142f 0%,transparent 65%),#080811; }
+  .site-header { height:64px; padding:13px 28px 7px; }.brand-mark { width:31px;height:31px;border-radius:9px;background:linear-gradient(145deg,#d3c9ff,#787eff);box-shadow:0 7px 20px rgba(136,127,255,.25); }.brand-mark span{background:#16142b}.brand-name{font-size:14px;letter-spacing:.19em}.brand-subtitle{font-size:8px;margin-top:4px;letter-spacing:.16em}.header-context{font-size:10px;letter-spacing:.1em}.context-dot{background:#b1a6ff;box-shadow:0 0 0 4px rgba(177,166,255,.12)}
+  #app { height:calc(100vh - 64px); padding:8px 28px 24px; gap:16px; }.header-divider{background:var(--border)}
+  #map-shell { border-radius:20px; background:#0c0d18; border-color:rgba(209,204,239,.19); box-shadow:0 28px 65px rgba(0,0,0,.45); }
+  #map-shell::before { content:""; position:absolute; z-index:401; inset:0; pointer-events:none; opacity:.22; background-image:linear-gradient(rgba(185,175,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(185,175,255,.08) 1px,transparent 1px); background-size:56px 56px; mask-image:linear-gradient(to bottom,black,transparent 48%); }
+  #map-shell::after { border-radius:20px; border-color:rgba(211,207,241,.18); }.leaflet-container{background:#10111d;}
+  #sidebar { width:394px; flex-basis:394px; border-radius:20px; border-color:rgba(209,204,239,.16); background:linear-gradient(155deg,rgba(25,24,43,.98),rgba(13,13,23,.99)); box-shadow:0 28px 65px rgba(0,0,0,.35); }
+  header { padding:22px 22px 18px; background:radial-gradient(circle at 100% 0%,rgba(126,133,255,.18),transparent 42%),linear-gradient(145deg,rgba(35,34,61,.55),transparent 70%); } header h1{font-size:25px;letter-spacing:-.055em;max-width:none}.eyebrow{font-size:9px;color:#b8b1ff;letter-spacing:.18em}header p{max-width:310px;font-size:11.5px;color:#aaa8bc}
+  .signal-strip { display:flex; gap:6px; margin-top:15px; padding-top:13px; border-top:1px solid var(--border); }.signal-strip span{display:flex;align-items:center;gap:5px;font-size:9px;color:#bbb8cd;white-space:nowrap}.signal-strip i{display:block;width:5px;height:5px;border-radius:50%;background:#a9a1ff;box-shadow:0 0 0 3px rgba(169,161,255,.11)}
+  .dashboard-stats { margin-top:14px; }.stat{padding:9px 8px;border-radius:10px;background:rgba(8,8,16,.37);border-color:rgba(210,205,242,.12)}.stat-label{font-size:8px;letter-spacing:.11em}.stat-value{font-size:15px;color:#f3f1fa}
+  .control-group{margin-top:15px}.control-label{font-size:9px;color:#b8b1ff}.toggle-btn,.datetime-input,.day-btn{background:rgba(6,6,13,.34);border-color:rgba(210,205,242,.14)}.toggle-btn{min-height:37px;font-size:9px}.toggle-btn.active{background:linear-gradient(135deg,#a69cff,#747ee8);color:#0e0c1c}.datetime-input{min-height:38px}.day-btn{min-height:38px}.day-btn.active{background:rgba(150,155,255,.2);border-color:#9095ff;color:#eeeefe}.map-action-btn{min-height:39px;margin-top:13px;color:#c9c4ff;background:linear-gradient(90deg,rgba(171,160,255,.15),rgba(112,128,232,.13));border-color:rgba(181,171,255,.48)}.dataset-note{margin-top:11px!important;background:rgba(7,7,14,.26);border-left-color:#8f93ff}
+  .section{padding:16px 20px}.section h2{font-size:10px;color:#e5e2f7}.kv{font-size:11px}.card{padding:13px;border-radius:12px;background:linear-gradient(125deg,rgba(38,37,62,.76),rgba(14,14,26,.96));border-color:rgba(209,204,240,.13)}.card.rank-1{background:linear-gradient(125deg,rgba(255,138,115,.12),rgba(15,15,28,.97))}.card.rank-2{background:linear-gradient(125deg,rgba(232,191,115,.10),rgba(15,15,28,.97))}.card.rank-3{background:linear-gradient(125deg,rgba(158,169,255,.11),rgba(15,15,28,.97))}.rank-badge{font-size:9px}.export-bar{padding:14px 20px;background:rgba(7,7,14,.45)}.export-btn{min-height:40px;border-radius:10px;background:linear-gradient(110deg,#c1b6ff,#7f8dff);box-shadow:0 8px 18px rgba(123,132,255,.15)}.footer-note{font-size:10px;background:rgba(7,7,14,.35)}
+  .map-hud{top:16px;left:16px}.hud-pill{padding:7px 10px;border-color:rgba(218,214,244,.22);background:rgba(9,9,18,.79)}.hud-pill strong{color:#c3bcff}.map-title-card{top:58px;left:16px;padding:11px 12px;max-width:235px;border-radius:10px;background:linear-gradient(135deg,rgba(9,9,18,.9),rgba(20,19,39,.7));border-color:rgba(216,212,245,.15)}.map-title-card strong{font-size:13px}.map-kicker{font-size:8px;color:#b5aeff}.map-title-card > span:last-child{font-size:9px;color:#aaa7bd}.map-toolbar{top:16px;right:16px;border-color:rgba(218,214,244,.2);background:rgba(9,9,18,.79)}.map-tool{font-size:10px}.map-status{left:16px;right:16px;bottom:16px;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,rgba(9,9,18,.9),rgba(14,14,28,.73));border-color:rgba(218,214,244,.16)}.status-dot{background:#b1a6ff;box-shadow:0 0 0 4px rgba(177,166,255,.12)}.leaflet-control-zoom{margin-top:136px!important}.leaflet-control-zoom a{background:#121222!important;color:#e8e6fa!important;border-color:rgba(218,214,244,.2)!important}
+  .map-graphic{position:absolute;z-index:402;right:27px;bottom:78px;width:136px;height:136px;border:1px solid rgba(188,180,255,.17);border-radius:50%;pointer-events:none;opacity:.68;background:radial-gradient(circle at center,rgba(157,151,255,.12) 0 3px,transparent 4px),conic-gradient(from 220deg,transparent 0 65%,rgba(178,169,255,.16) 66% 68%,transparent 69% 100%)}.map-graphic i{position:absolute;border:1px solid rgba(188,180,255,.16);border-radius:50%;inset:17px}.map-graphic i:nth-child(2){inset:40px}.map-graphic i:nth-child(3){inset:63px}.map-graphic b{position:absolute;left:50%;top:0;width:1px;height:100%;background:linear-gradient(transparent,rgba(188,180,255,.4),transparent)}
+  @media (max-width:900px){.site-header{height:56px;padding:11px 14px 5px}.brand-subtitle{display:none}#app{height:auto;min-height:calc(100vh - 56px);padding:7px 12px 14px}.map-graphic{width:105px;height:105px;right:18px;bottom:70px}.map-graphic i{inset:13px}.map-graphic i:nth-child(2){inset:32px}.map-graphic i:nth-child(3){inset:50px}.map-toolbar{top:auto;bottom:58px;right:12px}.map-status{left:12px;right:12px;bottom:12px}}
+  .ship-comment { margin-top:9px; padding:8px 9px; max-height:39px; overflow:hidden; border-left:2px solid rgba(177,166,255,.75); border-radius:2px; background:rgba(4,4,11,.28); color:#bbb8ce; font-size:10.5px; line-height:1.35; transition:max-height .22s ease, background .22s ease; }
+  .ship-comment span { display:block; margin-bottom:3px; color:#aaa3f6; font-size:8px; font-weight:700; letter-spacing:.13em; }
+  .evidence { max-height:0; overflow:hidden; margin:0; opacity:0; transition:max-height .25s ease, opacity .2s ease, margin .25s ease; }
+  .card:hover .ship-comment, .card.selected .ship-comment { max-height:108px; background:rgba(169,161,255,.08); }
+  .card:hover .evidence, .card.selected .evidence { max-height:180px; margin:9px 0 0; opacity:1; }
+  .leaflet-tooltip.nocturne-tooltip, .leaflet-tooltip.vessel-tooltip-shell { padding:9px 10px; border:1px solid rgba(202,197,239,.28); border-radius:8px; color:#ebe9fa; background:rgba(12,11,23,.96); box-shadow:0 12px 28px rgba(0,0,0,.35); font:500 10px/1.45 "DM Sans",sans-serif; }
+  .leaflet-tooltip.nocturne-tooltip::before, .leaflet-tooltip.vessel-tooltip-shell::before { border-top-color:rgba(12,11,23,.96); }
+  .nocturne-tooltip b { font:600 11px "Space Grotesk",sans-serif; }.nocturne-tooltip span { color:#b3b0c5; }
+  .vessel-tooltip-shell { min-width:155px; display:flex; flex-direction:column; gap:2px; }.vessel-tooltip-shell .tooltip-kicker { color:#aaa3f6; font-size:8px; font-weight:700; letter-spacing:.15em; }.vessel-tooltip-shell strong { font:600 12px "Space Grotesk",sans-serif; }.vessel-tooltip-shell small { color:#b3b0c5; font-size:9px; }
+
+  /* Naval intelligence HUD — oceanic, dense, and deliberately non-consumer. */
+  :root{--bg:#050b0f;--panel:#0a1418;--panel-2:#0d1b20;--panel-3:#10252a;--text:#e8ecec;--muted:#7d8f92;--accent:#2dd4bf;--accent-2:#5eead4;--danger:#f87171;--warn:#f59e0b;--border:rgba(135,174,174,.16);--top1:#f87171;--top2:#f59e0b;--top3:#5eead4}
+  html,body{background:#050b0f;color:var(--text)}body{background:radial-gradient(900px 520px at 7% -12%,#123235 0%,transparent 64%),radial-gradient(720px 480px at 104% 104%,#0e292d 0%,transparent 64%),#050b0f}body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.075;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E")}
+  .site-header{height:58px;padding:11px 24px 5px}.brand-mark{width:29px;height:29px;border-radius:5px;background:radial-gradient(circle at 35% 28%,#81f5e5 0 5%,transparent 23%),linear-gradient(135deg,#164b4d,#0d272b 58%,#071316);border:1px solid rgba(94,234,212,.36);box-shadow:inset 0 0 12px rgba(94,234,212,.23),0 5px 18px rgba(0,0,0,.35)}.brand-mark span{background:#75f0dc}.brand-name{font-size:13px;letter-spacing:.21em}.brand-subtitle{color:#6f8889}.header-context{font-family:"IBM Plex Mono",monospace;font-size:9px;color:#8da7a7}.context-dot{background:#2dd4bf;box-shadow:0 0 0 4px rgba(45,212,191,.1);animation:feedPulse 1.8s ease-in-out infinite}.header-divider{background:rgba(135,174,174,.22)}
+  #app{height:calc(100vh - 58px);padding:7px 24px 22px;gap:14px}#map-shell{border-radius:7px;border-color:rgba(120,169,169,.21);box-shadow:0 18px 48px rgba(0,0,0,.38);background:#071116}#map-shell::before{opacity:.14;background-image:linear-gradient(rgba(82,199,187,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(82,199,187,.10) 1px,transparent 1px);background-size:48px 48px}#map-shell::after{border-radius:7px;border-color:rgba(124,185,180,.16)}#sidebar{width:382px;flex-basis:382px;border-radius:7px;border-color:rgba(120,169,169,.17);box-shadow:0 18px 48px rgba(0,0,0,.32);background:radial-gradient(600px 300px at 100% 0%,rgba(21,68,69,.26),transparent 55%),linear-gradient(155deg,rgba(11,27,31,.98),rgba(6,15,18,.99))}
+  header{padding:17px 18px 14px;background:radial-gradient(circle at 100% 0%,rgba(45,212,191,.10),transparent 38%),transparent}header h1{font-size:23px;letter-spacing:-.045em;color:#e8ecec}header p{font-size:11px;color:#8ca0a1;max-width:290px}.eyebrow,.control-label{font:600 8px "IBM Plex Mono",monospace;color:#64ddcc;letter-spacing:.13em}.signal-strip{margin-top:11px;padding-top:10px}.signal-strip span{font:9px "IBM Plex Mono",monospace;color:#91a4a5}.signal-strip i{background:#2dd4bf;box-shadow:0 0 0 3px rgba(45,212,191,.10)}
+  .dashboard-stats{margin-top:11px;gap:0;border:1px solid rgba(121,172,170,.16);border-radius:5px;background:rgba(3,11,13,.28)}.stat{position:relative;padding:8px 8px 8px 28px;border:0;border-right:1px solid rgba(121,172,170,.14);border-radius:0;background:transparent}.stat:last-child{border-right:0}.stat-label{font:600 7px "IBM Plex Mono",monospace;color:#748b8d;letter-spacing:.08em}.stat-value,.datetime-input,.freshness,.score-num,.mmsi,.kv span:last-child{font-family:"IBM Plex Mono",monospace}.stat-value{margin-top:3px;font-size:13px}.stat-ring{position:absolute;left:8px;top:10px;width:14px;height:14px;border-radius:50%;background:conic-gradient(#2dd4bf calc(var(--ring,8)*1%),rgba(89,137,137,.18) 0)}.stat-ring::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#0b1b1f}.score-ring{background:conic-gradient(#f59e0b calc(var(--ring,8)*1%),rgba(89,137,137,.18) 0)}.state-ring{background:conic-gradient(#5eead4 calc(var(--ring,8)*1%),rgba(89,137,137,.18) 0)}
+  .control-group{margin-top:12px;gap:6px}.dataset-toggle{margin-top:4px;gap:0;border-bottom:1px solid rgba(129,180,177,.18)}.toggle-btn{position:relative;min-height:31px;padding:6px 4px;border:0;border-radius:0;background:transparent;color:#7d9192;font:500 9px "IBM Plex Mono",monospace}.toggle-btn.active{background:transparent;color:#71ead9}.toggle-btn.active::after{content:"";position:absolute;right:7px;bottom:-1px;left:7px;height:2px;background:#2dd4bf;box-shadow:0 0 8px rgba(45,212,191,.55)}.datetime-input{min-height:34px;padding:7px 9px;border-radius:4px;background:rgba(3,12,14,.45);border-color:rgba(119,175,171,.20);font-size:10px}.week-nav{gap:3px}.day-btn{min-height:33px;padding:4px 1px;border-radius:3px;background:rgba(3,12,14,.35);border-color:rgba(119,175,171,.13);font-family:"IBM Plex Mono",monospace;font-size:9px}.day-btn.active{background:rgba(45,212,191,.13);border-color:rgba(45,212,191,.52);color:#8af3e4}.refresh-btn{font:600 9px "IBM Plex Mono",monospace;color:#63dccc}.freshness{font-size:8px}.map-action-btn{min-height:35px;margin-top:10px;padding:7px;border-radius:4px;background:rgba(45,212,191,.06);border-color:rgba(45,212,191,.43);color:#7ce8d8;font:500 10px "IBM Plex Mono",monospace}.dataset-note{padding:7px 8px;background:rgba(3,11,13,.32);border-left-color:#2dd4bf;font-size:9.5px!important}
+  .section{padding:13px 18px;border-bottom-color:rgba(121,172,170,.14)}.section h2{margin-bottom:8px;color:#bfcfce;font:600 9px "IBM Plex Mono",monospace;letter-spacing:.11em}.section-toggle{cursor:pointer}.section-toggle::after{content:"−";float:right;color:#52d3c3;font-size:14px;font-family:"DM Sans",sans-serif;line-height:8px}.section.is-collapsed h2{margin-bottom:0}.section.is-collapsed h2::after{content:"+"}.section.is-collapsed > :not(h2){display:none}.kv{padding:1px 0;font-size:10.5px}.legend{gap:6px;font-size:10px}.swatch{width:8px;height:8px;box-shadow:0 0 8px currentColor}.card{margin:5px 0;padding:10px 11px;border-radius:4px;border-color:rgba(120,173,170,.15);background:linear-gradient(90deg,rgba(21,48,51,.38),rgba(7,18,21,.52))}.card:hover{transform:none;border-color:rgba(45,212,191,.44);box-shadow:inset 2px 0 #2dd4bf}.card.rank-1{border-left-color:#f87171;background:linear-gradient(90deg,rgba(248,113,113,.10),rgba(7,18,21,.52))}.card.rank-2{border-left-color:#f59e0b}.card.rank-3{border-left-color:#5eead4}.rank-badge{padding:2px 5px;border-radius:2px;font-size:8px}.vname{font-size:12px}.ship-comment{margin-top:6px;padding:5px 7px;max-height:31px;border-left-color:#2dd4bf;background:rgba(2,10,12,.35);font:9.5px/1.3 "IBM Plex Mono",monospace}.ship-comment span{margin-bottom:2px;color:#69dfd0;font-size:7px}.evidence{font-size:10px}.score-bar-wrap{height:3px;margin:7px 0;background:#071215}.badge{font:600 8px "IBM Plex Mono",monospace;padding:2px 5px}.badge-dark{color:#fa968e;background:rgba(248,113,113,.10);border-color:rgba(248,113,113,.23)}.badge-present{color:#69dfd0;background:rgba(45,212,191,.10)}
+  .export-bar{padding:11px 18px;background:rgba(3,10,12,.42)}.export-btn{min-height:35px;padding:7px;border-radius:4px;background:linear-gradient(110deg,#2dd4bf,#54d8ca);box-shadow:none;font:600 10px "IBM Plex Mono",monospace}.footer-note{padding:10px 18px;background:rgba(3,10,12,.26);font-size:9px;color:#728788}
+  .map-hud{top:12px;left:12px}.hud-pill{padding:6px 8px;border-radius:3px;border-color:rgba(139,190,187,.19);background:rgba(4,13,16,.82);font:9px "IBM Plex Mono",monospace}.hud-pill strong{color:#62e6d5}.map-title-card{top:47px;left:12px;padding:8px 9px;border-radius:4px;background:rgba(4,13,16,.79);border-color:rgba(139,190,187,.16);box-shadow:none}.map-title-card strong{font-size:11px}.map-kicker{font:600 7px "IBM Plex Mono",monospace;color:#67dfd0}.map-title-card > span:last-child{font:8px "IBM Plex Mono",monospace;color:#8aa0a0}.map-toolbar{top:12px;right:12px;padding:2px;border-radius:3px;border-color:rgba(139,190,187,.19);background:rgba(4,13,16,.82)}.map-tool{padding:6px 7px;background:transparent;color:#a8c1c0;font:500 9px "IBM Plex Mono",monospace}.map-tool:hover{background:rgba(45,212,191,.10);color:#72e9da}.map-status{left:12px;right:12px;bottom:12px;padding:8px 10px;border-radius:3px;overflow:hidden;background:rgba(4,13,16,.86);border-color:rgba(139,190,187,.17);font:9px "IBM Plex Mono",monospace}.map-status::after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,rgba(45,212,191,.10),transparent);transform:translateX(-160%)}.layer-refresh + *{}.layer-refresh~.map-status::after{animation:scan 1.1s linear infinite}.status-dot{background:#2dd4bf;box-shadow:0 0 0 3px rgba(45,212,191,.11);animation:feedPulse 1.8s ease-in-out infinite}.leaflet-control-zoom{margin-top:113px!important}.leaflet-control-zoom a{width:23px!important;height:23px!important;line-height:22px!important;background:#081317!important;color:#93d9d3!important;border-color:rgba(139,190,187,.19)!important}.leaflet-control-scale{margin:0 12px 53px 0!important}.leaflet-control-scale-line{border-color:#77b7b1!important;border-top:0!important;background:rgba(4,13,16,.76)!important;color:#9ccbc6!important;font:8px "IBM Plex Mono",monospace!important;padding:2px 4px!important}
+  .map-graphic{z-index:402;right:18px;bottom:68px;width:120px;height:120px;border-color:rgba(45,212,191,.18);opacity:.8;background:radial-gradient(circle at center,rgba(45,212,191,.16) 0 3px,transparent 4px),conic-gradient(from 220deg,transparent 0 67%,rgba(45,212,191,.2) 68% 74%,transparent 75% 100%);animation:radarRotate 5s linear infinite}.map-graphic i{border-color:rgba(45,212,191,.16)}.map-graphic b{background:linear-gradient(transparent,rgba(94,234,212,.45),transparent)}.compass-rose{position:absolute;z-index:502;right:20px;bottom:195px;width:34px;height:34px;border:1px solid rgba(94,234,212,.28);border-radius:50%;background:rgba(4,13,16,.7);color:#93e8dc;font:600 8px "IBM Plex Mono",monospace;text-align:center;padding-top:3px}.compass-rose i,.compass-rose span{position:absolute;left:16px;top:12px;width:1px;height:16px;background:#5eead4;transform-origin:50% 0}.compass-rose span{transform:rotate(90deg);height:12px;top:16px}.coordinate-readout{position:absolute;z-index:502;left:12px;bottom:54px;padding:5px 7px;border-left:1px solid #2dd4bf;background:rgba(4,13,16,.73);color:#a3c2c0;font:8px "IBM Plex Mono",monospace}.coordinate-readout span{margin-right:7px;color:#5dd9ca}.radar-marker{background:transparent!important;border:0!important}.radar-sweep{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(45,212,191,.38);background:conic-gradient(from 0deg,rgba(45,212,191,.25),transparent 52deg,transparent);animation:radarRotate 2.7s linear infinite;box-shadow:0 0 25px rgba(45,212,191,.13)}.radar-sweep::before,.radar-sweep::after{content:"";position:absolute;border:1px solid rgba(45,212,191,.2);border-radius:50%;inset:24px}.radar-sweep::after{inset:46px}.radar-core{position:absolute;left:60px;top:60px;width:8px;height:8px;border-radius:50%;background:#5eead4;box-shadow:0 0 0 6px rgba(45,212,191,.13),0 0 18px #2dd4bf}.vessel-pulse{filter:drop-shadow(0 0 4px currentColor)}.vessel-trail{filter:drop-shadow(0 0 3px rgba(94,234,212,.28))}.layer-refresh .leaflet-pane{opacity:.48;transition:opacity .16s ease}.leaflet-pane{transition:opacity .22s ease}
+  .leaflet-tooltip.nocturne-tooltip,.leaflet-tooltip.vessel-tooltip-shell{border-radius:3px;border-color:rgba(94,234,212,.32);background:rgba(4,13,16,.96);color:#dbe9e8;box-shadow:0 9px 22px rgba(0,0,0,.4);font-family:"IBM Plex Mono",monospace}.nocturne-tooltip b,.vessel-tooltip-shell strong{font-family:"Space Grotesk",sans-serif}.nocturne-tooltip span,.vessel-tooltip-shell small{color:#8ca4a3}.vessel-tooltip-shell .tooltip-kicker{color:#5eead4}
+  @keyframes radarRotate{to{transform:rotate(360deg)}}@keyframes feedPulse{50%{opacity:.48;box-shadow:0 0 0 7px rgba(45,212,191,0)}}@keyframes scan{to{transform:translateX(330%)}}@media(max-width:900px){.site-header{height:53px;padding:10px 13px 4px}#app{height:auto;min-height:calc(100vh - 53px);padding:6px 10px 12px}.map-graphic{width:92px;height:92px;right:14px;bottom:63px}.map-graphic i{inset:13px}.map-graphic i:nth-child(2){inset:29px}.map-graphic i:nth-child(3){inset:45px}.compass-rose{display:none}.coordinate-readout{bottom:47px;left:10px}.map-toolbar{top:auto;right:10px;bottom:54px}.map-status{bottom:10px;left:10px;right:10px}.leaflet-control-scale{margin:0 10px 47px 0!important}.map-title-card{top:45px;left:10px}}
+  /* Coastal chart daylight mode — preserves the intelligence layout in a deployable light palette. */
+  :root{--bg:#eaf2f0;--panel:#f9fcfb;--panel-2:#f1f7f5;--panel-3:#e3efeb;--text:#183435;--muted:#688083;--accent:#0f9f8f;--accent-2:#168e99;--danger:#d85d58;--warn:#cb7b12;--border:rgba(30,83,82,.16);--top1:#d85d58;--top2:#cb7b12;--top3:#168e99}
+  html,body{background:#eaf2f0;color:var(--text)}body{background:radial-gradient(900px 530px at -8% -15%,#cce9e2,transparent 68%),radial-gradient(700px 480px at 108% 106%,#d6e8e7,transparent 65%),#eaf2f0}body::before{opacity:.035}.site-header{background:rgba(249,252,251,.73);border-bottom:1px solid rgba(28,83,82,.1)}.brand-mark{background:radial-gradient(circle at 35% 28%,#d4fff7 0 5%,transparent 23%),linear-gradient(135deg,#159d92,#0a5e68 62%,#084b53);border-color:rgba(15,159,143,.35);box-shadow:inset 0 0 12px rgba(207,255,247,.38),0 5px 14px rgba(20,79,77,.16)}.brand-mark span{background:#d8fffa}.brand-name{color:#153738}.brand-subtitle,.header-context{color:#638082}.context-dot{background:#0f9f8f}.header-divider{background:rgba(30,83,82,.2)}
+  #map-shell{background:#dce9e6;border-color:rgba(36,92,91,.2);box-shadow:0 16px 38px rgba(39,83,82,.16)}#map-shell::before{opacity:.13;background-image:linear-gradient(rgba(15,159,143,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(15,159,143,.16) 1px,transparent 1px)}#map-shell::after{border-color:rgba(255,255,255,.66)}#sidebar{background:radial-gradient(600px 300px at 100% 0%,rgba(129,207,196,.18),transparent 52%),linear-gradient(155deg,rgba(251,254,253,.98),rgba(243,249,247,.99));border-color:rgba(36,92,91,.18);box-shadow:0 16px 38px rgba(39,83,82,.13)}header{background:radial-gradient(circle at 100% 0%,rgba(45,212,191,.11),transparent 38%),transparent}header h1{color:#183435}header p{color:#628082}.eyebrow,.control-label{color:#0b8276}.signal-strip{border-color:rgba(36,92,91,.14)}.signal-strip span{color:#5b7779}.signal-strip i{background:#0f9f8f}
+  .dashboard-stats{border-color:rgba(36,92,91,.15);background:rgba(231,242,238,.55)}.stat{border-color:rgba(36,92,91,.12)}.stat-label{color:#698487}.stat-value{color:#183435}.stat-ring{background:conic-gradient(#0f9f8f calc(var(--ring,8)*1%),rgba(52,117,114,.18) 0)}.stat-ring::after{background:#eff7f4}.score-ring{background:conic-gradient(#cb7b12 calc(var(--ring,8)*1%),rgba(52,117,114,.18) 0)}.state-ring{background:conic-gradient(#168e99 calc(var(--ring,8)*1%),rgba(52,117,114,.18) 0)}
+  .dataset-toggle{border-color:rgba(36,92,91,.18)}.toggle-btn{color:#6e8587}.toggle-btn.active{color:#087d72}.toggle-btn.active::after{background:#0f9f8f;box-shadow:0 0 7px rgba(15,159,143,.28)}.datetime-input,.day-btn{background:rgba(255,255,255,.67);border-color:rgba(36,92,91,.16);color:#274849}.day-btn.active{background:rgba(15,159,143,.12);border-color:rgba(15,159,143,.48);color:#087d72}.refresh-btn{color:#087d72}.freshness{color:#6b8587}.map-action-btn{background:rgba(15,159,143,.07);border-color:rgba(15,159,143,.39);color:#087d72}.dataset-note{background:rgba(229,242,237,.64);border-left-color:#0f9f8f;color:#648082!important}
+  .section{border-color:rgba(36,92,91,.13)}.section h2{color:#486668}.section-toggle::after{color:#0f9f8f}.kv span:first-child{color:#71898a}.legend{color:#617a7b}.card{background:linear-gradient(90deg,rgba(232,244,240,.84),rgba(250,253,252,.97));border-color:rgba(36,92,91,.14)}.card:hover{border-color:rgba(15,159,143,.47);box-shadow:inset 2px 0 #0f9f8f}.card.rank-1{background:linear-gradient(90deg,rgba(216,93,88,.10),rgba(250,253,252,.98))}.card.rank-2{background:linear-gradient(90deg,rgba(203,123,18,.10),rgba(250,253,252,.98))}.card.rank-3{background:linear-gradient(90deg,rgba(22,142,153,.10),rgba(250,253,252,.98))}.vname{color:#1a3839}.mmsi{color:#71898a}.score-bar-wrap{background:#dfecea}.ship-comment{background:rgba(223,240,234,.58);border-left-color:#0f9f8f;color:#587274}.ship-comment span{color:#087d72}.card:hover .ship-comment,.card.selected .ship-comment{background:rgba(15,159,143,.09)}.badge-present{background:rgba(15,159,143,.11);color:#087d72}.export-bar{background:rgba(233,244,240,.68)}.export-btn{background:linear-gradient(110deg,#0f9f8f,#34b9ad);color:#f5fffd}.footer-note{background:rgba(233,244,240,.52);color:#698284}
+  .hud-pill,.map-title-card,.map-toolbar,.map-status{background:rgba(250,253,252,.88);border-color:rgba(36,92,91,.18);color:#355859;box-shadow:0 6px 16px rgba(33,80,79,.12)}.hud-pill{color:#48696a}.hud-pill strong,.map-kicker{color:#087d72}.map-title-card strong{color:#183435}.map-title-card > span:last-child{color:#638183}.map-tool{color:#4b6d6e}.map-tool:hover{background:rgba(15,159,143,.10);color:#087d72}.map-status{color:#547374}.map-status strong{color:#24494a}.map-status::after{background:linear-gradient(90deg,transparent,rgba(15,159,143,.12),transparent)}.status-dot{background:#0f9f8f}.leaflet-control-zoom a{background:#f9fcfb!important;color:#0b8276!important;border-color:rgba(36,92,91,.2)!important}.leaflet-control-scale-line{background:rgba(250,253,252,.83)!important;color:#416667!important;border-color:#4c8a84!important}
+  .map-graphic{border-color:rgba(15,159,143,.25);background:radial-gradient(circle at center,rgba(15,159,143,.13) 0 3px,transparent 4px),conic-gradient(from 220deg,transparent 0 67%,rgba(15,159,143,.17) 68% 74%,transparent 75% 100%)}.map-graphic i{border-color:rgba(15,159,143,.2)}.map-graphic b{background:linear-gradient(transparent,rgba(15,159,143,.48),transparent)}.compass-rose{background:rgba(250,253,252,.86);border-color:rgba(15,159,143,.33);color:#087d72}.compass-rose i,.compass-rose span{background:#0f9f8f}.coordinate-readout{background:rgba(250,253,252,.83);color:#456668;border-left-color:#0f9f8f}.coordinate-readout span{color:#087d72}.radar-sweep{border-color:rgba(15,159,143,.45);background:conic-gradient(from 0deg,rgba(15,159,143,.22),transparent 52deg,transparent);box-shadow:0 0 22px rgba(15,159,143,.14)}.radar-sweep::before,.radar-sweep::after{border-color:rgba(15,159,143,.25)}.radar-core{background:#2dd4bf;box-shadow:0 0 0 6px rgba(15,159,143,.14),0 0 17px #2dd4bf}.vessel-trail{filter:drop-shadow(0 0 3px rgba(15,159,143,.26))}.leaflet-tooltip.nocturne-tooltip,.leaflet-tooltip.vessel-tooltip-shell{background:rgba(250,253,252,.97);border-color:rgba(15,159,143,.3);color:#24494a;box-shadow:0 9px 21px rgba(33,80,79,.2)}.nocturne-tooltip span,.vessel-tooltip-shell small{color:#648082}.vessel-tooltip-shell .tooltip-kicker{color:#087d72}
+  /* Sidebar case-control rebuild and dossier screens. Map styling intentionally unchanged. */
+  #sidebar{position:relative;background:linear-gradient(180deg,#fbfdfc 0%,#f3f8f6 100%)}#sidebar::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0f9f8f,#72d6c8 62%,transparent);z-index:2}#sidebar header{padding:18px 18px 12px;background:radial-gradient(420px 180px at 105% -15%,rgba(20,160,143,.18),transparent 62%),transparent}#sidebar header h1{font-size:22px;letter-spacing:-.055em;margin-bottom:5px}#sidebar header p{font-size:10.5px;line-height:1.45}.signal-strip{display:none}.dashboard-stats{margin-top:12px}.sidebar-nav{display:flex;align-items:center;gap:2px;margin:13px -2px 0;padding-bottom:1px;border-bottom:1px solid rgba(34,89,87,.14)}.side-nav{position:relative;border:0;background:transparent;padding:6px 7px;color:#779092;font:500 9px "IBM Plex Mono",monospace;cursor:pointer}.side-nav:last-child{margin-left:auto;color:#087d72}.side-nav.active{color:#173f40}.side-nav.active::after{content:"";position:absolute;right:7px;bottom:-2px;left:7px;height:2px;background:#0f9f8f}.control-group{margin-top:11px}.dataset-note{display:none}.map-action-btn{margin-top:9px}.section{padding:11px 18px}.section h2{margin-bottom:6px}.section#spill-summary{background:linear-gradient(90deg,rgba(220,241,235,.57),transparent);border-left:2px solid rgba(15,159,143,.6)}.section#spill-summary .kv{font-size:10px}.inline-detail-btn,.view-all-btn,.candidate-dossier-btn{border:0;background:transparent;color:#087d72;font:500 9px "IBM Plex Mono",monospace;cursor:pointer;padding:5px 0}.inline-detail-btn:hover,.view-all-btn:hover,.candidate-dossier-btn:hover{text-decoration:underline}.side-activity{background:rgba(231,243,239,.46)}.activity-feed{display:grid;gap:6px}.activity-feed>div{position:relative;padding:5px 5px 5px 15px;border-left:1px solid rgba(15,159,143,.28)}.activity-feed i{position:absolute;left:-3px;top:8px;width:5px;height:5px;border-radius:50%;background:#0f9f8f;box-shadow:0 0 0 3px rgba(15,159,143,.12)}.activity-feed span{font:600 8px "IBM Plex Mono",monospace;color:#0a8175}.activity-feed p{margin:2px 0 0;color:#587375;font-size:10px}.card{padding:9px 10px}.card .evidence{display:none}.card:hover .evidence,.card.selected .evidence{display:block}.candidate-dossier-btn{display:block;margin-top:5px}.view-all-btn{width:100%;margin:5px 0 9px;padding:8px;border-top:1px solid rgba(34,89,87,.13);text-align:left}.export-bar{position:sticky;bottom:0;padding:9px 18px;border-top:1px solid rgba(34,89,87,.12)}.footer-note{display:none}
+  #boot-screen{position:fixed;z-index:3000;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;background:radial-gradient(600px 430px at 50% 43%,#173d3d,transparent 65%),#061113;color:#e7f4f1;transition:opacity .55s ease,visibility .55s ease}#boot-screen::before{content:"";position:absolute;inset:-50%;opacity:.22;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 36px,rgba(82,231,209,.15) 37px 38px,transparent 39px 74px);animation:bootDrift 18s linear infinite}.boot-orbit{position:relative;width:112px;height:112px;margin-bottom:25px;border:1px solid rgba(109,236,214,.36);border-radius:50%;background:conic-gradient(from 0deg,rgba(45,212,191,.28),transparent 65deg,transparent);animation:radarRotate 3s linear infinite}.boot-orbit i{position:absolute;inset:18px;border:1px solid rgba(109,236,214,.27);border-radius:50%}.boot-orbit i:nth-child(2){inset:43px}.boot-orbit b{position:absolute;left:51px;top:51px;width:10px;height:10px;border-radius:50%;background:#5eead4;box-shadow:0 0 0 9px rgba(45,212,191,.15),0 0 22px #2dd4bf}.boot-kicker{position:relative;color:#71e7d6;font:600 9px "IBM Plex Mono",monospace;letter-spacing:.18em}#boot-screen h1{position:relative;margin:10px 0 8px;text-align:center;font:600 clamp(29px,4vw,48px)/.95 "Space Grotesk",sans-serif;letter-spacing:-.065em}#boot-status{position:relative;margin:0;color:#a9c5c0;font:10px "IBM Plex Mono",monospace}.boot-progress{position:relative;width:190px;height:2px;margin:20px 0;background:rgba(141,222,210,.2);overflow:hidden}.boot-progress span{display:block;width:45%;height:100%;background:#5eead4;animation:bootLoad 1.1s ease-out forwards}#btn-enter-console{position:relative;margin-top:2px;padding:9px 12px;border:1px solid rgba(94,234,212,.48);background:rgba(45,212,191,.08);color:#bff8ef;font:500 10px "IBM Plex Mono",monospace;opacity:.35;pointer-events:none;transition:all .25s;cursor:pointer}#btn-enter-console span{margin-left:8px;color:#5eead4}.boot-ready #btn-enter-console{opacity:1;pointer-events:auto}.boot-complete{opacity:0;visibility:hidden;pointer-events:none}.cursor-trail{position:fixed;z-index:2999;width:7px;height:7px;margin:-3.5px;border-radius:50%;pointer-events:none;background:rgba(15,159,143,.72);box-shadow:0 0 0 3px rgba(15,159,143,.13),0 0 10px rgba(15,159,143,.32);animation:cursorFade .65s ease-out forwards}
+  body.casefile-open{overflow:hidden}#dossier-page{position:fixed;z-index:2500;inset:0;display:none;background:#edf5f2;color:#183435}#dossier-page.open{display:block;animation:pageIn .28s ease-out}.dossier-topbar{height:52px;display:flex;align-items:center;gap:20px;padding:0 24px;border-bottom:1px solid rgba(34,89,87,.15);background:rgba(252,254,253,.92)}.dossier-topbar button{border:0;background:transparent;color:#0b8175;font:500 10px "IBM Plex Mono",monospace;cursor:pointer}.dossier-topbar span{margin:auto;font:500 9px "IBM Plex Mono",monospace;color:#688184;letter-spacing:.09em}.dossier-topbar span b{color:#274a4b}.dossier-layout{display:grid;grid-template-columns:210px minmax(0,1fr);height:calc(100vh - 52px)}.dossier-rail{padding:26px 18px;border-right:1px solid rgba(34,89,87,.14);background:linear-gradient(180deg,#f7fbf9,#e9f3ef)}.dossier-wordmark{font:600 13px "Space Grotesk",sans-serif;letter-spacing:.17em;color:#176860}.dossier-rail p{margin:5px 0 28px;color:#729092;font:9px "IBM Plex Mono",monospace}.dossier-tab{display:block;width:100%;padding:9px 4px;border:0;border-bottom:1px solid rgba(34,89,87,.1);background:transparent;color:#6a8587;text-align:left;font:500 10px "IBM Plex Mono",monospace;cursor:pointer}.dossier-tab.active{color:#0a8175;border-left:2px solid #0f9f8f;padding-left:9px}.dossier-main{max-width:1040px;padding:48px 7vw;overflow:auto}.dossier-eyebrow,.dossier-label{color:#0a8175;font:600 9px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase}.dossier-main h1{margin:10px 0 8px;font:600 39px/1 "Space Grotesk",sans-serif;letter-spacing:-.06em}.dossier-main>p{max-width:600px;margin:0;color:#668184;font-size:13px}.dossier-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:35px 0;background:rgba(31,95,91,.15)}.dossier-metrics>div{padding:15px;background:#f9fcfa}.dossier-metrics span{display:block;color:#789294;font:600 8px "IBM Plex Mono",monospace;letter-spacing:.1em}.dossier-metrics b{display:block;margin-top:7px;font:600 20px "IBM Plex Mono",monospace}.dossier-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}.dossier-columns article,.method-grid article{padding:20px;border:1px solid rgba(34,89,87,.13);background:rgba(255,255,255,.58)}.dossier-columns h3,.method-grid h3{margin:9px 0;font:600 17px "Space Grotesk",sans-serif}.dossier-columns p,.method-grid p{color:#607b7d;font-size:12px;line-height:1.55}.dossier-columns li{margin:7px 0;color:#526f71;font-size:11px}.matrix-head,.matrix-row{display:grid;grid-template-columns:1fr 130px 80px;align-items:center;gap:15px}.matrix-head{margin-top:30px;padding:7px 10px;color:#70898b;font:600 8px "IBM Plex Mono",monospace;letter-spacing:.1em}.matrix-row{width:100%;padding:12px 10px;border:0;border-top:1px solid rgba(34,89,87,.13);background:transparent;color:#5d797b;text-align:left;cursor:pointer}.matrix-row:hover{background:rgba(15,159,143,.08)}.matrix-row span:first-child{display:grid;grid-template-columns:40px 1fr}.matrix-row span b{color:#0a8175;font:500 10px "IBM Plex Mono",monospace}.matrix-row small{grid-column:2;color:#789294;font:9px "IBM Plex Mono",monospace}.matrix-row strong{color:#d85d58;font:600 12px "IBM Plex Mono",monospace}.method-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}.method-grid article span{color:#0a8175;font:600 9px "IBM Plex Mono",monospace}@keyframes bootDrift{to{transform:rotate(360deg)}}@keyframes bootLoad{to{width:100%}}@keyframes cursorFade{to{opacity:0;transform:scale(.2)}}@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media(max-width:900px){#dossier-page{overflow:auto}.dossier-layout{grid-template-columns:1fr;height:auto}.dossier-rail{display:flex;gap:10px;align-items:center;padding:13px;border-right:0;border-bottom:1px solid rgba(34,89,87,.14)}.dossier-rail p{display:none}.dossier-tab{width:auto;border:0}.dossier-main{padding:28px 20px}.dossier-main h1{font-size:31px}.dossier-columns,.method-grid{grid-template-columns:1fr}.dossier-topbar{padding:0 13px;gap:8px}.dossier-topbar span{font-size:8px}.dossier-metrics{grid-template-columns:1fr}.matrix-head,.matrix-row{grid-template-columns:1fr 70px 50px;gap:6px}.cursor-trail{display:none}}
 </style>
 </head>
 <body>
+<div id="boot-screen" role="status" aria-label="Loading Nocturne workspace">
+  <div class="boot-orbit"><i></i><i></i><b></b></div>
+  <div class="boot-kicker">NOCTURNE / FIELD CONSOLE</div>
+  <h1>Maritime source<br>reconstruction</h1>
+  <p id="boot-status">Synchronising case layers</p>
+  <div class="boot-progress"><span></span></div>
+  <button id="btn-enter-console" type="button">Enter workspace <span>↗</span></button>
+</div>
+<div class="site-header">
+  <div class="brand-lockup">
+    <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div><div class="brand-name">NOCTURNE</div><div class="brand-subtitle">Maritime forensics</div></div>
+  </div>
+  <div class="header-context"><span class="context-dot"></span><span>LIVE FEED · <time id="feed-clock">--:-- UTC</time></span><span class="header-divider"></span> SAR / AIS / DRIFT</div>
+</div>
 <div id="app">
-  <div style="position:relative; flex:1;">
+  <div id="map-shell">
     <div id="map"></div>
+    <div class="map-hud">
+      <div class="hud-pill"><strong>SCENARIO</strong><span id="hud-dataset">Synthetic demo</span></div>
+      <div class="hud-pill"><strong>UTC</strong><span id="hud-time">Waiting for scene</span></div>
+    </div>
+    <div class="map-toolbar" aria-label="Map controls">
+      <button class="map-tool" id="btn-fit-map" type="button">Fit incident</button>
+      <button class="map-tool" id="btn-reset-map" type="button">Reset view</button>
+    </div>
+    <div class="map-title-card">
+      <span class="map-kicker">Case 01 / Active</span>
+      <strong>Spill source review</strong>
+      <span>Detection · drift · vessel trace</span>
+    </div>
+    <div class="map-graphic" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+    <div class="compass-rose" aria-hidden="true"><b>N</b><i></i><span></span></div>
+    <div class="coordinate-readout"><span>CURSOR</span><b id="map-coordinates">--.----°, --.----°</b></div>
+    <div class="map-status">
+      <span><i class="status-dot"></i><strong id="map-status-title">Preparing investigation view</strong></span>
+      <span id="map-status-detail">Loading scene layers</span>
+    </div>
     <div id="loading">Loading pipeline results…</div>
   </div>
   <div id="sidebar">
     <header>
-      <h1>Oil Spill → Vessel Backtracking</h1>
-      <p>SAR spill detection + AIS spatiotemporal correlation + drift-corrected, explainable candidate scoring. SIH PS 26143 prototype.</p>
+      <div class="eyebrow">Maritime intelligence console</div>
+      <h1>Spill source review</h1>
+      <p>Trace the likely origin from the detected slick and vessel movement history.</p>
+      <div class="signal-strip" aria-label="Analysis sources">
+        <span><i></i>SAR detection</span><span><i></i>AIS tracks</span><span><i></i>Drift model</span>
+      </div>
+      <div class="dashboard-stats" aria-label="Investigation summary">
+        <div class="stat"><i class="stat-ring candidates-ring"></i><span class="stat-label">Candidates</span><span class="stat-value" id="stat-candidates">—</span></div>
+        <div class="stat"><i class="stat-ring score-ring"></i><span class="stat-label">Top score</span><span class="stat-value" id="stat-score">—</span></div>
+        <div class="stat"><i class="stat-ring state-ring"></i><span class="stat-label">Scene state</span><span class="stat-value" id="stat-state">Loading</span></div>
+      </div>
+      <div class="sidebar-nav" aria-label="Sidebar views">
+        <button class="side-nav active" type="button" data-side-view="overview">Overview</button>
+        <button class="side-nav" type="button" data-side-view="activity">Activity</button>
+        <button class="side-nav" id="btn-open-casefile" type="button">Casefile ↗</button>
+      </div>
       
       <div class="control-group">
         <div class="control-label">Select Incident Scenario</div>
         <div class="dataset-toggle">
           <button id="btn-synthetic" class="toggle-btn active" data-dataset="synthetic">Synthetic demo</button>
           <button id="btn-real" class="toggle-btn" data-dataset="real">Real AIS (Europe)</button>
-          <button id="btn-indian" class="toggle-btn" data-dataset="indian">🇮🇳 Indian EEZ</button>
+          <button id="btn-indian" class="toggle-btn" data-dataset="indian">Indian EEZ</button>
         </div>
       </div>
 
       <div class="control-group">
         <div class="control-label">Incident Date & Time (UTC)</div>
         <input type="datetime-local" id="datetime-picker" class="datetime-input" />
+        <div id="week-nav" class="week-nav" aria-label="Seven day incident window"></div>
+        <div class="refresh-row">
+          <span id="freshness" class="freshness">Awaiting scene data</span>
+          <button id="btn-refresh" class="refresh-btn" type="button">↻ Reload scenario</button>
+        </div>
       </div>
 
       <button id="btn-custom-spill" class="map-action-btn">
-        <span>📍 Place Custom Spill Point on Map</span>
+        <span>Place custom spill point on map</span>
       </button>
 
       <p id="dataset-note" class="dataset-note"></p>
@@ -122,16 +322,22 @@
 
     <div class="section" id="spill-summary">
       <h2>Detected Spill</h2>
+      <button class="inline-detail-btn" type="button" data-open-casefile>Open full incident notes →</button>
       <div class="kv"><span>Loading…</span><span></span></div>
     </div>
 
-    <div class="section">
+    <div class="section side-activity is-collapsed" id="activity-panel">
+      <h2>Case Activity</h2>
+      <div id="activity-feed" class="activity-feed"><div><i></i><span>System</span><p>Waiting for scene data</p></div></div>
+    </div>
+
+    <div class="section is-collapsed">
       <h2>Map Legend</h2>
       <div class="legend">
-        <div class="row"><span class="swatch" style="background:#ff5470;"></span> Spill polygon (as detected)</div>
+        <div class="row"><span class="swatch" style="background:#a78bfa;"></span> Detected spill extent</div>
         <div class="row"><span class="swatch" style="background:#ffb84d; border:1px dashed #ffb84d;"></span> Drift-corrected estimated origin</div>
         <div class="row"><span class="swatch" style="background:#4da3ff;"></span> Vessel track (color = score)</div>
-        <div class="row"><span class="swatch" style="background:#ff5470; border:1px dashed #ff5470;"></span> AIS transponder gap (vessel dark)</div>
+        <div class="row"><span class="swatch" style="background:#f5c76d; border:1px dashed #f5c76d;"></span> AIS transponder gap (vessel dark)</div>
       </div>
     </div>
 
@@ -152,6 +358,14 @@
   </div>
 </div>
 
+<section id="dossier-page" aria-hidden="true">
+  <div class="dossier-topbar"><button id="btn-close-casefile" type="button">← Back to map</button><span>CASEFILE / <b id="dossier-id">--</b></span><button id="btn-export-casefile" type="button">Export brief ↗</button></div>
+  <div class="dossier-layout">
+    <aside class="dossier-rail"><div class="dossier-wordmark">NOCTURNE</div><p>Incident record</p><button class="dossier-tab active" data-dossier-tab="incident">Incident</button><button class="dossier-tab" data-dossier-tab="vessels">Vessel matrix</button><button class="dossier-tab" data-dossier-tab="method">Method notes</button></aside>
+    <main class="dossier-main"><div class="dossier-eyebrow">Investigation dossier</div><h1 id="dossier-title">Spill source review</h1><p id="dossier-subtitle">Load a scenario to view the detailed record.</p><div id="dossier-content"></div></main>
+  </div>
+</section>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const API = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
@@ -159,16 +373,38 @@ const API = window.location.hostname === "localhost" || window.location.hostname
   : (window.BACKEND_URL || "https://oil-spill-backtrack-api.onrender.com");
 
 function scoreColor(score) {
-  if (score >= 0.7) return "#ff5470";
+  if (score >= 0.7) return "#ff7a64";
   if (score >= 0.4) return "#ffb84d";
   return "#38d996";
 }
 
 const map = L.map("map", { zoomControl: true }).setView([18.87, 72.74], 10);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  attribution: "&copy; OpenStreetMap contributors",
+const defaultMapView = { center: [18.87, 72.74], zoom: 10 };
+L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png", {
+  attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
   maxZoom: 18,
 }).addTo(map);
+L.control.scale({ imperial: false, position: "bottomright" }).addTo(map);
+
+function updateFeedClock() {
+  document.getElementById("feed-clock").textContent = new Date().toLocaleTimeString("en-GB", {
+    timeZone: "UTC", hour: "2-digit", minute: "2-digit",
+  }) + " UTC";
+}
+updateFeedClock();
+setInterval(updateFeedClock, 30000);
+map.on("mousemove", (event) => {
+  document.getElementById("map-coordinates").textContent = `${event.latlng.lat.toFixed(4)}°, ${event.latlng.lng.toFixed(4)}°`;
+});
+
+document.getElementById("btn-fit-map").addEventListener("click", () => {
+  if (!mapLayers.length) return;
+  const bounds = L.featureGroup(mapLayers).getBounds();
+  if (bounds.isValid()) map.fitBounds(bounds, { padding: [48, 48], maxZoom: 12 });
+});
+document.getElementById("btn-reset-map").addEventListener("click", () => {
+  map.setView(defaultMapView.center, defaultMapView.zoom);
+});
 
 let selectedMmsi = null;
 let trackLayers = {};
@@ -179,11 +415,13 @@ let currentLon = null;
 let currentDateTime = null;
 let customSpillMode = false;
 let currentPipelineData = null;
+let weekAnchorDate = null;
+let lastLoadedAt = null;
 
 const DATASET_NOTES = {
-  synthetic: "Fully synthetic demo scenario with a planted ground-truth culprit vessel. This is the clean pitch narrative.",
-  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017) + real Sentinel-1 GRD SAR scene from Copernicus. One flagged vessel here is actually a scheduled ferry on its normal route, not a real dark-vessel event -- an honest caveat about false positives, not a bug.",
-  indian: "NOT real Indian AIS data -- a scripted demo scenario (like \"Synthetic demo\") off the Mumbai coast, using a real-format Indian MMSI prefix (MID 419) so the ingest layer's Indian-flag handling has something to exercise, ahead of a real Indian AIS source becoming available.",
+  synthetic: "Scenario snapshot: a synthetic incident with a planted ground-truth vessel. Pick a time to replay the investigation window.",
+  real: "Scenario snapshot: real AIS traffic off Ushant/Brittany from March 2017. The selected time is sent with every replay; source coverage is limited to this supplied scene.",
+  indian: "Scenario snapshot: a scripted Mumbai-coast demo using an Indian-format MMSI. Pick a time or add a custom spill point to explore the workflow.",
 };
 
 function fmtTime(iso) {
@@ -198,6 +436,59 @@ function clearMap() {
   trackLayers = {};
 }
 
+function addDriftCone(spill, origin) {
+  const start = [origin.origin_lat, origin.origin_lon];
+  const end = [spill.centroid.lat, spill.centroid.lon];
+  const latDelta = end[0] - start[0];
+  const lonDelta = end[1] - start[1];
+  const length = Math.sqrt(latDelta * latDelta + lonDelta * lonDelta) || 1;
+  const perpendicular = [-lonDelta / length, latDelta / length];
+  const width = Math.min(0.075, Math.max(0.025, length * 0.24));
+  const cone = L.polygon([
+    start,
+    [end[0] + perpendicular[0] * width, end[1] + perpendicular[1] * width],
+    [end[0] - perpendicular[0] * width, end[1] - perpendicular[1] * width],
+  ], { color: "#f59e0b", weight: 1, dashArray: "4 7", fillColor: "#f59e0b", fillOpacity: 0.10, interactive: false }).addTo(map);
+  mapLayers.push(cone);
+}
+
+function datasetLabel(dataset) {
+  return { synthetic: "Synthetic demo", real: "Real AIS · Europe", indian: "Indian EEZ" }[dataset] || dataset;
+}
+
+function renderWeekNav(anchorIso) {
+  if (!anchorIso) return;
+  const anchor = new Date(anchorIso);
+  if (Number.isNaN(anchor.getTime())) return;
+  weekAnchorDate = anchor;
+  const nav = document.getElementById("week-nav");
+  nav.innerHTML = "";
+  for (let offset = -3; offset <= 3; offset += 1) {
+    const day = new Date(anchor);
+    day.setUTCDate(anchor.getUTCDate() + offset);
+    const dateKey = day.toISOString().slice(0, 10);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `day-btn${dateKey === anchor.toISOString().slice(0, 10) ? " active" : ""}`;
+    button.innerHTML = `<span>${day.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" })}</span>${day.getUTCDate()}`;
+    button.title = `Load ${dateKey} UTC`;
+    button.addEventListener("click", () => {
+      const selectedValue = document.getElementById("datetime-picker").value;
+      const selectedHour = selectedValue ? selectedValue.slice(11, 16) : "12:00";
+      loadDataset(currentDataset, currentLat, currentLon, `${dateKey}T${selectedHour}:00.000Z`);
+    });
+    nav.appendChild(button);
+  }
+}
+
+async function fetchJson(url) {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error(`API returned ${response.status} for ${new URL(url, window.location.href).pathname}`);
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.includes("application/json")) throw new Error("API returned a non-JSON response. Check BACKEND_URL and deployment routing.");
+  return response.json();
+}
+
 async function loadDataset(dataset, lat = null, lon = null, datetimeUtc = null) {
   currentDataset = dataset;
   currentLat = lat;
@@ -209,39 +500,148 @@ async function loadDataset(dataset, lat = null, lon = null, datetimeUtc = null) 
     b.disabled = true;
   });
   document.getElementById("dataset-note").textContent = DATASET_NOTES[dataset];
+  document.getElementById("hud-dataset").textContent = datasetLabel(dataset);
   document.getElementById("loading").style.display = "flex";
-  document.getElementById("loading").textContent = "Running forensic drift pipeline…";
+  map.getContainer().classList.add("layer-refresh");
+  document.getElementById("loading").textContent = "Preparing investigation layers…";
+  document.getElementById("map-status-title").textContent = "Refreshing investigation view";
+  document.getElementById("map-status-detail").textContent = "Requesting scenario data";
+  document.getElementById("stat-state").textContent = "Loading";
   clearMap();
 
-  let query = `dataset=${dataset}`;
+  let query = `dataset=${dataset}&_refresh=${Date.now()}`;
   if (lat !== null && lon !== null) query += `&lat=${lat}&lon=${lon}`;
   if (datetimeUtc) query += `&datetime_utc=${encodeURIComponent(datetimeUtc)}`;
 
   try {
     const [spillRes, vesselsRes, candidatesRes] = await Promise.all([
-      fetch(`${API}/api/spill?${query}`).then(r => r.json()),
-      fetch(`${API}/api/vessels?${query}`).then(r => r.json()),
-      fetch(`${API}/api/candidates?${query}`).then(r => r.json()),
+      fetchJson(`${API}/api/spill?${query}`),
+      fetchJson(`${API}/api/vessels?${query}`),
+      fetchJson(`${API}/api/candidates?${query}`),
     ]);
     
     currentPipelineData = { spillRes, vesselsRes, candidatesRes };
     document.getElementById("loading").style.display = "none";
     
-    // Set date input value to matched acquisition time
-    if (spillRes.spill && spillRes.spill.acquisition_time_utc) {
-      const dtIso = spillRes.spill.acquisition_time_utc.slice(0, 16);
-      document.getElementById("datetime-picker").value = dtIso;
-    }
+    // Always reflect the active incident time after a replay or a custom map point.
+    const returnedTime = spillRes.spill?.acquisition_time_utc;
+    if (returnedTime) document.getElementById("datetime-picker").value = returnedTime.slice(0, 16);
+
+    const activeDate = datetimeUtc || spillRes.spill?.acquisition_time_utc;
+    renderWeekNav(activeDate);
+    document.getElementById("hud-time").textContent = fmtTime(activeDate).replace(" UTC", "");
+    lastLoadedAt = new Date();
+    document.getElementById("freshness").textContent = `Updated ${lastLoadedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    document.getElementById("map-status-title").textContent = "Investigation view ready";
+    document.getElementById("map-status-detail").textContent = `${candidatesRes.total_candidates || 0} vessel candidates assessed`;
+    document.getElementById("stat-candidates").textContent = candidatesRes.total_candidates || 0;
+    document.getElementById("stat-score").textContent = candidatesRes.ranked?.length ? candidatesRes.ranked[0].score.toFixed(2) : "—";
+    document.getElementById("stat-state").textContent = "Ready";
+    document.querySelector(".candidates-ring").style.setProperty("--ring", Math.min(100, (candidatesRes.total_candidates || 0) * 4));
+    document.querySelector(".score-ring").style.setProperty("--ring", Math.round((candidatesRes.ranked?.[0]?.score || 0) * 100));
+    document.querySelector(".state-ring").style.setProperty("--ring", 100);
+    renderActivity(spillRes, candidatesRes);
+    if (window.location.hash.startsWith("#casefile")) showCasefile();
 
     renderSpill(spillRes);
     renderVessels(vesselsRes, candidatesRes.ranked);
     renderCandidates(candidatesRes.ranked, candidatesRes.total_candidates);
   } catch (err) {
     document.getElementById("loading").textContent = "Failed to load pipeline results: " + err;
+    document.getElementById("map-status-title").textContent = "Scenario unavailable";
+    document.getElementById("map-status-detail").textContent = "Check the service connection and reload";
+    document.getElementById("stat-state").textContent = "Offline";
+    document.querySelector(".state-ring").style.setProperty("--ring", 8);
   } finally {
     document.querySelectorAll(".toggle-btn").forEach(b => b.disabled = false);
+    map.getContainer().classList.remove("layer-refresh");
   }
 }
+
+let activeDossierMmsi = null;
+let activeDossierTab = "incident";
+
+function renderActivity(spillRes, candidatesRes) {
+  const feed = document.getElementById("activity-feed");
+  const top = candidatesRes.ranked?.[0];
+  feed.innerHTML = `
+    <div><i></i><span>SCENE</span><p>${fmtTime(spillRes.spill.acquisition_time_utc)} loaded</p></div>
+    <div><i></i><span>DRIFT</span><p>${spillRes.origin.estimated_drift_km} km backtrack model complete</p></div>
+    <div><i></i><span>RANK</span><p>${top ? `${top.name} is the leading trace` : "No ranked trace in range"}</p></div>`;
+}
+
+function openCasefile(mmsi = null) {
+  if (!currentPipelineData) return;
+  activeDossierMmsi = mmsi;
+  window.location.hash = mmsi ? `casefile/${mmsi}` : "casefile";
+  showCasefile();
+}
+
+function showCasefile() {
+  const page = document.getElementById("dossier-page");
+  page.classList.add("open");
+  page.setAttribute("aria-hidden", "false");
+  document.body.classList.add("casefile-open");
+  renderCasefile(activeDossierTab);
+}
+
+function closeCasefile() {
+  document.getElementById("dossier-page").classList.remove("open");
+  document.getElementById("dossier-page").setAttribute("aria-hidden", "true");
+  document.body.classList.remove("casefile-open");
+  if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search);
+}
+
+function renderCasefile(tab) {
+  if (!currentPipelineData) return;
+  activeDossierTab = tab;
+  const { spillRes, candidatesRes } = currentPipelineData;
+  const { spill, origin } = spillRes;
+  const candidate = candidatesRes.ranked.find(c => c.mmsi === activeDossierMmsi) || candidatesRes.ranked[0];
+  document.getElementById("dossier-id").textContent = currentDataset.toUpperCase();
+  document.querySelectorAll(".dossier-tab").forEach(button => button.classList.toggle("active", button.dataset.dossierTab === tab));
+  const content = document.getElementById("dossier-content");
+  if (tab === "vessels") {
+    document.getElementById("dossier-title").textContent = "Vessel matrix";
+    document.getElementById("dossier-subtitle").textContent = `${candidatesRes.total_candidates} traces assessed in the current scenario.`;
+    content.innerHTML = `<div class="matrix-head"><span>Rank / vessel</span><span>Signal</span><span>Score</span></div>${candidatesRes.ranked.map(c => `<button class="matrix-row" data-mmsi="${c.mmsi}"><span><b>#${c.rank}</b>${c.name}<small>${c.mmsi}</small></span><span>${c.features.is_dark ? "AIS dark" : "AIS present"}</span><strong>${c.score.toFixed(3)}</strong></button>`).join("")}`;
+    content.querySelectorAll(".matrix-row").forEach(row => row.addEventListener("click", () => { activeDossierMmsi = row.dataset.mmsi; renderCasefile("incident"); }));
+    return;
+  }
+  if (tab === "method") {
+    document.getElementById("dossier-title").textContent = "Method notes";
+    document.getElementById("dossier-subtitle").textContent = "Inputs and assumptions used for the current reconstruction.";
+    content.innerHTML = `<div class="method-grid"><article><span>01 / DETECT</span><h3>SAR spill extent</h3><p>${spill.method || "Scene segmentation"}; ${spill.area_km2} km² detected extent.</p></article><article><span>02 / BACKTRACK</span><h3>Met-ocean drift</h3><p>${origin.assumed_hours_since_release}h model window. Wind source: ${origin.wind_source || "ERA5"}.</p></article><article><span>03 / CORRELATE</span><h3>AIS vessel traces</h3><p>Tracks are ranked against origin proximity, timing, and transponder continuity.</p></article></div>`;
+    return;
+  }
+  document.getElementById("dossier-title").textContent = candidate ? candidate.name : "Incident record";
+  document.getElementById("dossier-subtitle").textContent = candidate ? `Candidate trace / MMSI ${candidate.mmsi}` : "Current incident record";
+  content.innerHTML = `<div class="dossier-metrics"><div><span>SPILL EXTENT</span><b>${spill.area_km2} km²</b></div><div><span>BACKTRACK</span><b>${origin.estimated_drift_km} km</b></div><div><span>LEAD SCORE</span><b>${candidate ? candidate.score.toFixed(3) : "—"}</b></div></div><div class="dossier-columns"><article><span class="dossier-label">Incident position</span><h3>${spill.centroid.lat.toFixed(4)}°, ${spill.centroid.lon.toFixed(4)}°</h3><p>Detected ${fmtTime(spill.acquisition_time_utc)}. Estimated origin: ${origin.origin_lat.toFixed(4)}°, ${origin.origin_lon.toFixed(4)}°.</p></article><article><span class="dossier-label">Trace assessment</span><h3>${candidate?.features.is_dark ? "AIS continuity gap" : "AIS signal present"}</h3><ul>${(candidate?.evidence || ["No vessel evidence is available for this view."]).map(item => `<li>${item}</li>`).join("")}</ul></article></div>`;
+}
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-open-casefile]")) openCasefile();
+});
+document.getElementById("btn-open-casefile").addEventListener("click", () => openCasefile());
+document.getElementById("btn-close-casefile").addEventListener("click", closeCasefile);
+document.getElementById("btn-export-casefile").addEventListener("click", () => document.getElementById("btn-export-report").click());
+document.querySelectorAll(".dossier-tab").forEach(button => button.addEventListener("click", () => renderCasefile(button.dataset.dossierTab)));
+document.querySelectorAll(".side-nav[data-side-view]").forEach(button => button.addEventListener("click", () => {
+  document.querySelectorAll(".side-nav[data-side-view]").forEach(item => item.classList.toggle("active", item === button));
+  const activity = document.getElementById("activity-panel");
+  activity.classList.toggle("is-collapsed", button.dataset.sideView !== "activity");
+  if (button.dataset.sideView === "activity") activity.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}));
+window.addEventListener("hashchange", () => { if (!window.location.hash.startsWith("#casefile")) closeCasefile(); });
+
+document.querySelectorAll(".section h2").forEach((heading) => {
+  if (heading.closest(".section")?.nextElementSibling?.id === "candidates") return;
+  heading.classList.add("section-toggle");
+  heading.tabIndex = 0;
+  const toggleSection = () => heading.closest(".section").classList.toggle("is-collapsed");
+  heading.addEventListener("click", toggleSection);
+  heading.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleSection(); } });
+});
 
 document.querySelectorAll(".toggle-btn").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -261,13 +661,18 @@ document.getElementById("datetime-picker").addEventListener("change", (e) => {
   }
 });
 
+document.getElementById("btn-refresh").addEventListener("click", () => {
+  const dtVal = document.getElementById("datetime-picker").value;
+  loadDataset(currentDataset, currentLat, currentLon, dtVal ? new Date(dtVal).toISOString() : null);
+});
+
 const customBtn = document.getElementById("btn-custom-spill");
 customBtn.addEventListener("click", () => {
   customSpillMode = !customSpillMode;
   customBtn.classList.toggle("active", customSpillMode);
   customBtn.querySelector("span").textContent = customSpillMode 
-    ? "🎯 Click anywhere on map to set spill point..." 
-    : "📍 Place Custom Spill Point on Map";
+    ? "Click anywhere on the map to set the spill point…"
+    : "Place custom spill point on map";
 });
 
 map.on("click", (e) => {
@@ -277,7 +682,7 @@ map.on("click", (e) => {
     currentLon = lng;
     customSpillMode = false;
     customBtn.classList.remove("active");
-    customBtn.querySelector("span").textContent = "📍 Place Custom Spill Point on Map";
+    customBtn.querySelector("span").textContent = "Place custom spill point on map";
     
     const dtVal = document.getElementById("datetime-picker").value;
     const dtIso = dtVal ? new Date(dtVal).toISOString() : null;
@@ -290,13 +695,20 @@ function renderSpill(data) {
 
   if (spill.geojson) {
     const spillLayer = L.geoJSON(spill.geojson, {
-      style: { color: "#ff5470", weight: 2, fillColor: "#ff5470", fillOpacity: 0.35 },
+      style: { color: "#a78bfa", weight: 2, fillColor: "#a78bfa", fillOpacity: 0.32 },
     }).addTo(map).bindPopup(`<b>Detected Oil Spill</b><br>${fmtTime(spill.acquisition_time_utc)}<br>Area: ${spill.area_km2} km²`);
     mapLayers.push(spillLayer);
   }
 
+  const radarMarker = L.marker([spill.centroid.lat, spill.centroid.lon], {
+    interactive: false,
+    icon: L.divIcon({ className: "radar-marker", html: "<span class=\"radar-sweep\"></span><span class=\"radar-core\"></span>", iconSize: [128, 128], iconAnchor: [64, 64] }),
+  }).addTo(map);
+  mapLayers.push(radarMarker);
+  addDriftCone(spill, origin);
+
   const originMarker = L.circleMarker([origin.origin_lat, origin.origin_lon], {
-    radius: 9, color: "#ffb84d", weight: 2, dashArray: "4,3", fillColor: "#ffb84d", fillOpacity: 0.5,
+    radius: 9, color: "#e8bf73", weight: 2, dashArray: "4,3", fillColor: "#e8bf73", fillOpacity: 0.5,
   }).addTo(map);
   originMarker.bindPopup(
     `<b>Estimated Origin (Drift-Corrected)</b><br>${fmtTime(origin.origin_time_utc)}<br>` +
@@ -306,11 +718,17 @@ function renderSpill(data) {
       : "") +
     `<b>Estimated Drift:</b> ${origin.estimated_drift_km} km over ${origin.assumed_hours_since_release}h`
   );
+  originMarker.bindTooltip(`<b>Estimated release point</b><br><span>${origin.estimated_drift_km} km backtrack · ${origin.assumed_hours_since_release}h drift</span>`, {
+    direction: "top", className: "nocturne-tooltip", opacity: 1,
+  });
   mapLayers.push(originMarker);
 
   const driftLine = L.polyline([[spill.centroid.lat, spill.centroid.lon], [origin.origin_lat, origin.origin_lon]], {
-    color: "#ffb84d", weight: 1.5, dashArray: "2,6",
+    color: "#e8bf73", weight: 1.5, dashArray: "2,6",
   }).addTo(map);
+  driftLine.bindTooltip(`<b>Drift backtrack</b><br><span>${origin.estimated_drift_km} km · wind and current corrected</span>`, {
+    sticky: true, className: "nocturne-tooltip", opacity: 1,
+  });
   mapLayers.push(driftLine);
 
   map.setView([spill.centroid.lat, spill.centroid.lon], 10);
@@ -323,17 +741,11 @@ function renderSpill(data) {
        <div class="kv"><span>Current source</span><span style="text-align:right; font-size:10.5px; color:${isLiveCurrent ? 'var(--ok)' : 'var(--warn)'}; font-weight:600;">${origin.current_source || "Marine API"}</span></div>`
     : "";
   el.innerHTML = `
-    <h2>Detected Spill & Met-Ocean Drift</h2>
+    <h2>Incident at a glance</h2>
     <div class="kv"><span>Detected</span><span>${fmtTime(spill.acquisition_time_utc)}</span></div>
-    <div class="kv"><span>Spill Centroid</span><span>${spill.centroid.lat.toFixed(3)}°, ${spill.centroid.lon.toFixed(3)}°</span></div>
-    <div class="kv"><span>Area</span><span>${spill.area_km2} km²</span></div>
-    <div class="kv"><span>Segmentation</span><span style="text-align:right; font-size:10.5px; color:var(--muted);">${spill.method || ""}</span></div>
-    <div class="kv"><span>Est. origin</span><span>${origin.origin_lat.toFixed(3)}°, ${origin.origin_lon.toFixed(3)}°</span></div>
-    <div class="kv"><span>Est. origin time</span><span>${fmtTime(origin.origin_time_utc)}</span></div>
-    <div class="kv"><span>Est. drift</span><span>${origin.estimated_drift_km} km (${origin.assumed_hours_since_release}h)</span></div>
-    <div class="kv"><span>10m Wind</span><span>${origin.assumed_wind_speed_kmh} km/h from ${origin.assumed_wind_from_deg}°</span></div>
-    <div class="kv"><span>Wind source</span><span style="text-align:right; font-size:10.5px; color:${isEra5 ? 'var(--ok)' : 'var(--warn)'}; font-weight:600;">${origin.wind_source || "ERA5 Reanalysis"}</span></div>
-    ${currentRow}
+    <div class="kv"><span>Slick extent</span><span>${spill.area_km2} km²</span></div>
+    <div class="kv"><span>Backtrack</span><span>${origin.estimated_drift_km} km / ${origin.assumed_hours_since_release}h</span></div>
+    <button class="inline-detail-btn" type="button" data-open-casefile>Open full incident notes →</button>
   `;
 }
 
@@ -346,22 +758,28 @@ function renderVessels(tracks, candidates) {
     const color = cand ? scoreColor(cand.score) : "#4da3ff";
     const latlngs = v.pings.map(p => [p.lat, p.lon]);
 
-    const line = L.polyline(latlngs, { color, weight: 3, opacity: 0.85 }).addTo(map);
+    const line = L.polyline(latlngs, { color, weight: 3, opacity: 0.9, dashArray: "10 5", className: "vessel-trail" }).addTo(map);
     line.bindPopup(`<b>${v.name}</b><br>MMSI ${mmsi}${cand ? `<br>Correlation Score: ${cand.score.toFixed(3)}` : ""}`);
+    line.bindTooltip(`<span class="tooltip-kicker">VESSEL TRACE</span><strong>${v.name}</strong><small>MMSI ${mmsi}${cand ? ` · score ${cand.score.toFixed(3)}` : ""}</small>`, {
+      sticky: true, direction: "top", className: "vessel-tooltip-shell", opacity: 1,
+    });
     mapLayers.push(line);
 
     if (cand && cand.features.is_dark) {
       const last = cand.features.closest_ping;
       const reappearPing = v.pings[v.pings.length - 1];
       const gapLine = L.polyline([[last.lat, last.lon], [reappearPing.lat, reappearPing.lon]], {
-        color: "#ff5470", weight: 3, dashArray: "6,6", opacity: 0.9,
+        color: "#f5c76d", weight: 3, dashArray: "6,6", opacity: 0.9,
       }).addTo(map).bindPopup(`<b>${v.name}</b> — AIS dark for ${cand.features.dwell_hours}h`);
       mapLayers.push(gapLine);
     }
 
     v.pings.forEach((p) => {
-      const dot = L.circleMarker([p.lat, p.lon], { radius: 3, color, fillColor: color, fillOpacity: 0.9, weight: 1 })
+      const dot = L.circleMarker([p.lat, p.lon], { radius: 3.5, color, fillColor: color, fillOpacity: 0.95, weight: 1, className: "vessel-pulse" })
         .addTo(map);
+      dot.bindTooltip(`<b>${v.name}</b><br><span>${fmtTime(p.t)} · ${p.sog ?? "—"} kn · heading ${p.cog ?? "—"}°</span>`, {
+        direction: "top", className: "nocturne-tooltip", opacity: 1,
+      });
       mapLayers.push(dot);
     });
 
@@ -372,6 +790,7 @@ function renderVessels(tracks, candidates) {
 function renderCandidates(candidates, totalCandidates) {
   const container = document.getElementById("candidates");
   container.innerHTML = "";
+  const quickCandidates = candidates.slice(0, 3);
 
   if (totalCandidates && totalCandidates > candidates.length) {
     const note = document.createElement("div");
@@ -380,7 +799,7 @@ function renderCandidates(candidates, totalCandidates) {
     container.appendChild(note);
   }
 
-  candidates.forEach((c) => {
+  quickCandidates.forEach((c) => {
     const card = document.createElement("div");
     
     let rankClass = "rank-other";
@@ -410,7 +829,9 @@ function renderCandidates(candidates, totalCandidates) {
           ? `<span class="badge badge-dark">AIS TRANSPONDER DARK</span>`
           : `<span class="badge badge-present">AIS PRESENT</span>`}
       </div>
+      <div class="ship-comment"><span>TRACE NOTE</span>${c.evidence[0] || "No trace note available."}</div>
       <ul class="evidence">${c.evidence.map(e => `<li>${e}</li>`).join("")}</ul>
+      <button class="candidate-dossier-btn" type="button">View dossier →</button>
     `;
 
     card.addEventListener("click", () => {
@@ -423,8 +844,22 @@ function renderCandidates(candidates, totalCandidates) {
       }
     });
 
+    card.querySelector(".candidate-dossier-btn").addEventListener("click", (event) => {
+      event.stopPropagation();
+      openCasefile(c.mmsi);
+    });
+
     container.appendChild(card);
   });
+
+  if (candidates.length > quickCandidates.length) {
+    const more = document.createElement("button");
+    more.className = "view-all-btn";
+    more.type = "button";
+    more.textContent = `View all ${candidates.length} candidates in casefile →`;
+    more.addEventListener("click", () => openCasefile());
+    container.appendChild(more);
+  }
 }
 
 // Export Investigation Evidence Report
@@ -477,6 +912,25 @@ document.getElementById("btn-export-report").addEventListener("click", () => {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+});
+
+const bootScreen = document.getElementById("boot-screen");
+const bootStatus = document.getElementById("boot-status");
+const dismissBoot = () => bootScreen.classList.add("boot-complete");
+document.getElementById("btn-enter-console").addEventListener("click", dismissBoot);
+setTimeout(() => { bootStatus.textContent = "Case workspace ready"; bootScreen.classList.add("boot-ready"); }, 900);
+setTimeout(dismissBoot, 1800);
+
+let lastTrailAt = 0;
+document.addEventListener("mousemove", (event) => {
+  if (event.timeStamp - lastTrailAt < 28) return;
+  lastTrailAt = event.timeStamp;
+  const trail = document.createElement("i");
+  trail.className = "cursor-trail";
+  trail.style.left = `${event.clientX}px`;
+  trail.style.top = `${event.clientY}px`;
+  document.body.appendChild(trail);
+  setTimeout(() => trail.remove(), 650);
 });
 
 loadDataset("synthetic");
