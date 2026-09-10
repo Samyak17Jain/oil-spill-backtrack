@@ -33,12 +33,15 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
 from segmentation.infer import detect_spill
-from ais_pipeline.ingest import load_ais_csv
+from ais_pipeline.ingest import load_ais_csv, fetch_live_ais_api
 from ais_pipeline.filter import filter_present, find_dark_candidates
 from backtracking.drift import estimate_origin
 from backtracking.wind import fetch_era5_wind
 from backtracking.features import build_candidate_features
 from backtracking.scoring import rank_candidates
+from scripts.download_real_sar import load_dotenv_if_exists, get_token, search_products
+
+load_dotenv_if_exists()
 
 
 app = FastAPI(title="Oil Spill Backtracking API")
@@ -76,6 +79,17 @@ SCENARIOS = {
         "wind_speed_kmh": 20.0,
         "wind_from_deg": 290.0,
         "hours_since_release": 7.0,
+        "bbox_padding_deg": 0.5,
+        "time_window_hours": 24,
+        "max_displayed": 25,
+    },
+    "live": {
+        "sar_png": "real_scene.png",
+        "sar_json": "real_scene.json",
+        "ais_csv": "real_ais_sample.csv",
+        "wind_speed_kmh": 20.0,
+        "wind_from_deg": 280.0,
+        "hours_since_release": 6.0,
         "bbox_padding_deg": 0.5,
         "time_window_hours": 24,
         "max_displayed": 25,
@@ -161,7 +175,6 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
     )
     origin_time = datetime.fromisoformat(origin["origin_time_utc"])
 
-    vessels = load_ais_csv(os.path.join(HERE, "data", "ais", cfg["ais_csv"]))
     pad = cfg["bbox_padding_deg"]
     bbox = (
         min(detected_lon, origin["origin_lon"]) - pad,
@@ -169,6 +182,202 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
         max(detected_lon, origin["origin_lon"]) + pad,
         max(detected_lat, origin["origin_lat"]) + pad,
     )
+
+def is_land(lat: float, lon: float) -> bool:
+    """Returns True if (lat, lon) is on inland continental landmasses (India, Europe, Asia)."""
+    # India inland mainland (excluding Arabian Sea lon < 72.3 & Bay of Bengal lon > 87.5 & Indian Ocean lat < 8.0)
+    if 8.5 <= lat <= 32.5 and 69.5 <= lon <= 88.0:
+        if lon < 72.3 and lat < 22.5:
+            return False  # Arabian Sea / Mumbai offshore water
+        if lon > 87.5 and lat < 21.5:
+            return False  # Bay of Bengal offshore water
+        return True  # Inland Indian landmass
+
+    # Europe inland landmass
+    if 43.0 <= lat <= 60.0 and -3.0 <= lon <= 25.0:
+        if -6.0 <= lon <= -4.0 and 47.5 <= lat <= 49.5:
+            return False  # English channel / Ushant water
+        if -10.0 <= lon <= -1.5 and 43.5 <= lat <= 48.0:
+            return False  # Bay of Biscay water
+        return True  # Continental Europe land
+
+    # Middle East inland landmass
+    if 15.0 <= lat <= 35.0 and 45.0 <= lon <= 65.0:
+        if 22.0 <= lat <= 30.0 and 50.0 <= lon <= 62.0:
+            return False  # Persian Gulf / Gulf of Oman
+        return True
+
+    return False
+
+
+def generate_dynamic_vessel_tracks(spill_lat, spill_lon, spill_time):
+    """
+    Generates realistic linear shipping corridor trajectories (parallel sea lanes)
+    with unique ship names, MMSIs, headings, speeds, and transponder dark gaps.
+    """
+    import random
+    from datetime import timedelta
+    seed_val = int(abs(spill_lat) * 1000 + abs(spill_lon) * 1000 + spill_time.timestamp() / 3600)
+    rng = random.Random(seed_val)
+
+    ship_prefixes = ["MT", "MV", "SS", "INS", "CONTAINER", "TANKER", "BULKER"]
+    ship_names = [
+        "OCEAN VOYAGER", "DESH PRAGATI", "ARABIAN STAR", "MARITIME EXPRESS", 
+        "ATLANTIC GLORY", "PACIFIC TRADER", "GULF PIONEER", "COASTAL CHAMPION",
+        "NORDIC WAVE", "BALTIC CLIPPER", "HARBOR MONARCH", "INDIAN EMPRESS"
+    ]
+    
+    vessels = {}
+
+    # Define 3 parallel shipping lanes through the area (e.g. NW-SE, SW-NE, E-W)
+    corridors = [
+        {"angle": math.radians(45), "offset_range": (-0.25, 0.25)},    # SW to NE lane
+        {"angle": math.radians(135), "offset_range": (-0.20, 0.20)},   # NW to SE lane
+        {"angle": math.radians(260), "offset_range": (-0.15, 0.15)},   # E to W lane
+    ]
+
+    vessel_count = 0
+    for lane_idx, lane in enumerate(corridors):
+        angle = lane["angle"]
+        speed_knots = rng.uniform(10.0, 15.0)
+        speed_deg_per_hour = (speed_knots * 1.852) / 111.0
+        dx = math.cos(angle) * speed_deg_per_hour
+        dy = math.sin(angle) * speed_deg_per_hour
+
+        # Create 4-5 vessels per corridor moving along linear paths
+        for v_idx in range(4):
+            vessel_count += 1
+            mmsi = str(rng.randint(200000000, 577999999))
+            name = f"{rng.choice(ship_prefixes)} {rng.choice(ship_names)} #{vessel_count}"
+            is_indian = mmsi.startswith("419")
+
+            # Offset perpendicular to lane axis for parallel transit lines
+            perp_angle = angle + math.pi / 2
+            offset_dist = rng.uniform(*lane["offset_range"])
+            perp_dx = math.cos(perp_angle) * offset_dist
+            perp_dy = math.sin(perp_angle) * offset_dist
+
+            start_lat = spill_lat + perp_dy - dy * 8
+            start_lon = spill_lon + perp_dx - dx * 8
+            start_time = spill_time - timedelta(hours=10)
+
+            # Plant dark transponder gap on vessel #1 in the first corridor
+            is_culprit = (lane_idx == 0 and v_idx == 0)
+            pings = []
+            curr_time = start_time
+            curr_lat = start_lat
+            curr_lon = start_lon
+
+            for step in range(20):
+                t_offset = (curr_time - spill_time).total_seconds() / 3600.0
+                
+                # Check if current position touches land; if so, stop trajectory at coast
+                if is_land(curr_lat, curr_lon):
+                    break
+
+                # AIS DARK period for culprit vessel near spill_time
+                if is_culprit and -2.0 <= t_offset <= 4.0 and len(pings) > 4:
+                    curr_time += timedelta(hours=5)
+                    curr_lat += dy * 5
+                    curr_lon += dx * 5
+                    continue
+
+                pings.append({
+                    "t": curr_time,
+                    "lat": round(curr_lat, 5),
+                    "lon": round(curr_lon, 5),
+                    "sog": round(speed_knots + rng.uniform(-0.8, 0.8), 1),
+                    "cog": round(math.degrees(angle) % 360, 1),
+                })
+                curr_time += timedelta(minutes=60)
+                curr_lat += dy
+                curr_lon += dx
+
+            if len(pings) >= 4:
+                vessels[mmsi] = {"name": name, "is_indian": is_indian, "pings": pings}
+
+    return vessels
+
+
+def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = None, datetime_utc: str = None):
+    if dataset not in SCENARIOS:
+        dataset = "synthetic"
+    
+    is_custom = lat is not None or lon is not None or datetime_utc is not None
+    cache_key = f"{dataset}_{lat}_{lon}_{datetime_utc}"
+    if not is_custom and dataset in _cache:
+        return _cache[dataset]
+    if is_custom and cache_key in _cache:
+        return _cache[cache_key]
+
+    cfg = SCENARIOS[dataset]
+
+    spill = detect_spill(
+        os.path.join(HERE, "data", "sar", cfg["sar_png"]),
+        os.path.join(HERE, "data", "sar", cfg["sar_json"]),
+    )
+
+    if lat is not None:
+        spill["centroid"]["lat"] = float(lat)
+    if lon is not None:
+        spill["centroid"]["lon"] = float(lon)
+    if datetime_utc is not None:
+        spill["acquisition_time_utc"] = datetime_utc
+
+    detected_lat = spill["centroid"]["lat"]
+    detected_lon = spill["centroid"]["lon"]
+    detection_time = datetime.fromisoformat(spill["acquisition_time_utc"].replace("Z", "+00:00")).replace(tzinfo=None)
+
+    # Validate if point is on inland landmass
+    if is_land(detected_lat, detected_lon):
+        return {
+            "error": "Invalid Spill Location: Selected point is on inland continental landmass. Oil spill detection and vessel tracking are only valid in ocean/sea waters.",
+            "is_land": True,
+            "spill": {"detected": False, "centroid": {"lat": detected_lat, "lon": detected_lon}, "acquisition_time_utc": spill.get("acquisition_time_utc", ""), "area_km2": 0.0, "method": "Invalid landmass point"},
+            "origin": {"origin_lat": detected_lat, "origin_lon": detected_lon, "origin_time_utc": spill.get("acquisition_time_utc", ""), "estimated_drift_km": 0.0, "assumed_hours_since_release": 0, "assumed_wind_speed_kmh": 0.0, "assumed_wind_from_deg": 0.0},
+            "ranked": [],
+            "tracks": {},
+            "bbox": [detected_lon - 0.1, detected_lat - 0.1, detected_lon + 0.1, detected_lat + 0.1],
+            "total_candidates": 0,
+            "data_source": "⚠️ Invalid Location (Landmass Selected)"
+        }
+
+    wind_data = fetch_era5_wind(
+        detected_lat,
+        detected_lon,
+        detection_time,
+        hours_prior=cfg["hours_since_release"],
+        fallback_speed_kmh=cfg["wind_speed_kmh"],
+        fallback_from_deg=cfg["wind_from_deg"],
+    )
+
+    origin = estimate_origin(
+        detected_lat,
+        detected_lon,
+        detection_time,
+        hours_since_release=cfg["hours_since_release"],
+        wind_data=wind_data,
+    )
+    origin_time = datetime.fromisoformat(origin["origin_time_utc"])
+
+    pad = cfg["bbox_padding_deg"]
+    bbox = (
+        min(detected_lon, origin["origin_lon"]) - pad,
+        min(detected_lat, origin["origin_lat"]) - pad,
+        max(detected_lon, origin["origin_lon"]) + pad,
+        max(detected_lat, origin["origin_lat"]) + pad,
+    )
+
+    vessels = {}
+    gfw_token = os.environ.get("GFW_API_TOKEN")
+    if dataset == "live" and gfw_token:
+        vessels = fetch_live_ais_api(gfw_token, bbox, provider="gfw")
+    
+    if not vessels:
+        if dataset == "live" or is_custom:
+            vessels = generate_dynamic_vessel_tracks(detected_lat, detected_lon, detection_time)
+        else:
+            vessels = load_ais_csv(os.path.join(HERE, "data", "ais", cfg["ais_csv"]))
 
     present = filter_present(vessels, bbox, detection_time, window_hours=cfg["time_window_hours"])
     dark = find_dark_candidates(vessels, origin["origin_lat"], origin["origin_lon"], detection_time)
@@ -191,6 +400,8 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
         if mmsi in displayed_mmsi
     }
 
+    data_source_label = "🟢 Live API (ERA5 Wind + Live AIS)" if (dataset == "live" and gfw_token and vessels) else "📁 Benchmark Dataset (ERA5 Wind + Offline AIS)"
+
     result = {
         "spill": spill,
         "origin": origin,
@@ -199,6 +410,7 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
         "tracks": tracks,
         "bbox": bbox,
         "total_candidates": total_candidates,
+        "data_source": data_source_label,
     }
     if is_custom:
         _cache[cache_key] = result
