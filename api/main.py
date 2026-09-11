@@ -99,29 +99,73 @@ SCENARIOS = {
 _cache = {}
 
 
+def _is_land_bbox_fallback(lat: float, lon: float) -> bool:
+    """Bounding-box heuristic used only if the global_land_mask library is unavailable.
+
+    Not a real coastline lookup -- just wide enough to reject obviously-nonsensical
+    custom spill points (e.g. clicking mid-continent) while preserving legitimate
+    maritime scenario waters (Mumbai offshore, Brittany/Ushant, Bay of Biscay, etc).
+    """
+    # India inland mainland
+    if 8.0 <= lat <= 36.0 and 68.0 <= lon <= 97.0:
+        if lon < 72.88 and lat < 22.5:
+            return False  # Arabian Sea / Mumbai offshore water
+        if lon < 75.5 and lat < 14.5:
+            return False  # South-west coast offshore (Goa / Kerala)
+        if lon > 87.5 and lat < 21.5:
+            return False  # Bay of Bengal offshore
+        if lon > 81.0 and lat < 16.0:
+            return False
+        return True
+
+    # Europe inland landmass
+    if 36.0 <= lat <= 71.0 and -10.0 <= lon <= 45.0:
+        if -6.0 <= lon <= -4.75 and 48.0 <= lat <= 49.5:
+            return False  # English Channel / Ushant offshore water
+        if -10.0 <= lon <= -2.5 and 43.5 <= lat <= 47.5:
+            return False  # Bay of Biscay water
+        if 0.0 <= lon <= 8.0 and 52.0 <= lat <= 60.0:
+            return False  # North Sea
+        if -5.0 <= lon <= 35.0 and 30.0 <= lat <= 42.5:
+            return False  # Mediterranean Sea
+        return True
+
+    # Middle East / Central Asia
+    if 12.0 <= lat <= 45.0 and 42.0 <= lon <= 70.0:
+        if 23.0 <= lat <= 30.0 and 48.0 <= lon <= 60.0:
+            return False  # Persian Gulf
+        if 12.0 <= lat <= 28.0 and 34.0 <= lon <= 44.0:
+            return False  # Red Sea
+        return True
+
+    # Africa continent
+    if -35.0 <= lat <= 36.0 and -18.0 <= lon <= 51.0:
+        return True
+
+    # North America continent
+    if 24.0 <= lat <= 70.0 and -130.0 <= lon <= -60.0:
+        if -98.0 <= lon <= -80.0 and 20.0 <= lat <= 30.0:
+            return False  # Gulf of Mexico
+        return True
+
+    # South America continent
+    if -55.0 <= lat <= 12.0 and -82.0 <= lon <= -34.0:
+        return True
+
+    # Australia continent
+    if -40.0 <= lat <= -10.0 and 113.0 <= lon <= 154.0:
+        return True
+
+    return False
+
+
 try:
     from global_land_mask import globe
+
     def is_land(lat: float, lon: float) -> bool:
         return bool(globe.is_land(lat, lon))
 except Exception:
-    def is_land(lat: float, lon: float) -> bool:
-        if 8.5 <= lat <= 32.5 and 69.5 <= lon <= 88.0:
-            if lon < 72.82 and lat < 22.5:
-                return False
-            if lon > 87.5 and lat < 21.5:
-                return False
-            return True
-        if 43.0 <= lat <= 60.0 and -8.0 <= lon <= 25.0:
-            if -6.0 <= lon <= -4.0 and 47.5 <= lat <= 49.5:
-                return False
-            if -10.0 <= lon <= -1.5 and 43.5 <= lat <= 48.0:
-                return False
-            return True
-        if 15.0 <= lat <= 35.0 and 45.0 <= lon <= 65.0:
-            if 22.0 <= lat <= 30.0 and 50.0 <= lon <= 62.0:
-                return False
-            return True
-        return False
+    is_land = _is_land_bbox_fallback
 
 
 def path_crosses_land(lat1: float, lon1: float, lat2: float, lon2: float, steps: int = 8) -> bool:
@@ -144,7 +188,11 @@ def generate_dynamic_vessel_tracks(spill_lat, spill_lon, spill_time, is_coastal:
     """
     import random
     from datetime import timedelta
-    seed_val = int(abs(spill_lat) * 1000 + abs(spill_lon) * 1000 + spill_time.timestamp() / 3600)
+    try:
+        t_sec = spill_time.timestamp()
+    except Exception:
+        t_sec = (spill_time - datetime(2000, 1, 1)).total_seconds()
+    seed_val = int(abs(spill_lat) * 1000 + abs(spill_lon) * 1000 + t_sec / 3600)
     rng = random.Random(seed_val)
 
     if is_coastal:
