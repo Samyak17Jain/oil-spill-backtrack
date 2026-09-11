@@ -3,8 +3,12 @@ import json
 import zipfile
 import argparse
 import requests
-import rasterio
-from rasterio.windows import from_bounds
+try:
+    import rasterio
+    from rasterio.windows import from_bounds
+except ImportError:
+    rasterio = None
+    from_bounds = None
 import numpy as np
 import cv2
 

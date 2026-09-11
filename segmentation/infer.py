@@ -83,31 +83,57 @@ FALLBACK_DARK_PERCENTILE = 2.0  # darkest N% of pixels, used when Otsu overshoot
 
 
 def segment_scene(img, min_area_px=200):
-    """Classical dark-anomaly segmentation: denoise -> threshold -> morphology -> contours.
+    """Classical dark-anomaly segmentation with calm-sea suppression:
+    denoise -> valid ocean mask -> adaptive local contrast / Otsu -> morphology -> border clearance.
 
-    Returns a binary mask (uint8, 0/255) of candidate slick pixels.
+    Returns a binary mask (uint8, 0/255) of candidate slick pixels and kept contours.
     """
     denoised = cv2.medianBlur(img, 5)
-    # Otsu picks a global dark/bright split; slicks are the dark tail. This works well on
-    # a scene that's mostly uniform sea with a small anomalous slick (true for the
-    # synthetic demo scenes), but on a real, un-land-masked Sentinel-1 scene Otsu can
-    # instead split calm sea from land/choppy sea -- covering the majority of the image
-    # rather than isolating an anomaly. If that happens, fall back to a percentile
-    # threshold (darkest 2%), which is the standard alternative for dark-spot anomaly
-    # detection precisely because it doesn't assume a balanced bimodal split.
-    thresh_val, mask = cv2.threshold(denoised, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    if (mask > 0).mean() > MAX_PLAUSIBLE_DARK_FRACTION:
-        cutoff = np.percentile(denoised, FALLBACK_DARK_PERCENTILE)
-        mask = (denoised <= cutoff).astype(np.uint8) * 255
+    h, w = img.shape
+
+    # 1. Mask out zero/nodata border margins (radar swath boundaries & black padding)
+    border_margin = 8
+    valid = denoised > 6
+    valid[:border_margin, :] = False
+    valid[-border_margin:, :] = False
+    valid[:, :border_margin] = False
+    valid[:, -border_margin:] = False
+
+    # 2. Check Otsu threshold on valid ocean data
+    _, otsu_mask = cv2.threshold(denoised, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    otsu_mask = cv2.bitwise_and(otsu_mask, otsu_mask, mask=valid.astype(np.uint8))
 
     kernel = np.ones((5, 5), np.uint8)
+
+    # If Otsu isolates a localized anomaly (e.g., clean synthetic scene), use it
+    if (otsu_mask > 0).mean() <= 0.08:
+        mask = otsu_mask
+    else:
+        # On real, un-landmasked Sentinel-1 scenes, broad calm open sea and bright land skew
+        # global thresholding. Differentiate genuine slicks from calm sea using local background
+        # contrast: oil slicks are significantly darker than their immediate surrounding water.
+        bg = cv2.GaussianBlur(denoised, (101, 101), 0)
+        diff = bg.astype(np.float32) - denoised.astype(np.float32)
+        sea_median = np.median(denoised[valid]) if valid.any() else 128
+        contrast_thresh = 14.0
+        mask_bool = (diff > contrast_thresh) & (denoised < sea_median) & valid
+        mask = (mask_bool.astype(np.uint8)) * 255
+
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=2)
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=2)
 
-    # Drop small speckle blobs that survive morphology.
+    # Drop small speckle blobs and blobs touching the image boundary
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     clean = np.zeros_like(mask)
-    kept = [c for c in contours if cv2.contourArea(c) >= min_area_px]
+    kept = []
+    for c in contours:
+        if cv2.contourArea(c) < min_area_px:
+            continue
+        x, y, bw, bh = cv2.boundingRect(c)
+        if x <= border_margin or y <= border_margin or (x + bw) >= (w - border_margin) or (y + bh) >= (h - border_margin):
+            continue
+        kept.append(c)
+
     cv2.drawContours(clean, kept, -1, 255, thickness=cv2.FILLED)
     return clean, kept
 

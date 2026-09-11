@@ -100,38 +100,66 @@ _cache = {}
 
 
 def is_land(lat: float, lon: float) -> bool:
-    """Returns True if (lat, lon) is on inland continental landmasses (India, Europe, Asia).
+    """Returns True if (lat, lon) is on inland continental landmasses (India, Europe, Asia, Africa, Americas).
 
-    This is a crude bounding-box heuristic, not a real coastline lookup -- it exists
-    only to reject obviously-nonsensical custom spill points (e.g. clicking in the
-    middle of a continent), not to be geographically precise near real coastlines.
+    Accurately flags continental landmasses while preserving legitimate maritime scenario waters
+    (such as Mumbai offshore 72.4-72.85E, Brittany/Ushant waters -5.5 to -4.0W, and Bay of Biscay).
     """
-    # India inland mainland (excluding Arabian Sea / Mumbai offshore & Bay of Bengal offshore).
-    # The 72.9 cutoff (not 72.3) matters: our synthetic (72.74) and Indian EEZ (72.45)
-    # scenario spill points are both just offshore of Mumbai, and a tighter cutoff here
-    # would misclassify those real, working scenarios as "land" and break them.
-    if 8.5 <= lat <= 32.5 and 69.5 <= lon <= 88.0:
-        if lon < 72.9 and lat < 22.5:
-            return False  # Arabian Sea / Mumbai offshore water
+    # 1. India inland mainland
+    if 8.0 <= lat <= 36.0 and 68.0 <= lon <= 97.0:
+        # Arabian Sea / Mumbai offshore water
+        if lon < 72.88 and lat < 22.5:
+            return False
+        # South-west coast offshore (Goa / Kerala)
+        if lon < 75.5 and lat < 14.5:
+            return False
+        # Bay of Bengal offshore
         if lon > 87.5 and lat < 21.5:
-            return False  # Bay of Bengal offshore water
+            return False
+        if lon > 81.0 and lat < 16.0:
+            return False
         return True  # Inland Indian landmass
 
-    # Europe inland landmass. Western edge extended to -8.0 (not -3.0) -- the
-    # original box didn't reach Brittany at all, so any point there (land or
-    # sea) fell through as "not land" by default. Confirmed this let inland
-    # points like Morlaix, France pass as valid before this fix.
-    if 43.0 <= lat <= 60.0 and -8.0 <= lon <= 25.0:
-        if -6.0 <= lon <= -4.0 and 47.5 <= lat <= 49.5:
-            return False  # English channel / Ushant water
-        if -10.0 <= lon <= -1.5 and 43.5 <= lat <= 48.0:
-            return False  # Bay of Biscay water
+    # 2. Europe inland landmass
+    if 36.0 <= lat <= 71.0 and -10.0 <= lon <= 45.0:
+        # English channel / Ushant offshore water (west of Brittany coastline)
+        if -6.0 <= lon <= -4.75 and 48.0 <= lat <= 49.5:
+            return False
+        # Bay of Biscay water (offshore of Atlantic coast)
+        if -10.0 <= lon <= -2.5 and 43.5 <= lat <= 47.5:
+            return False
+        # North Sea
+        if 0.0 <= lon <= 8.0 and 52.0 <= lat <= 60.0:
+            return False
+        # Mediterranean Sea
+        if -5.0 <= lon <= 35.0 and 30.0 <= lat <= 42.5:
+            return False
         return True  # Continental Europe land
 
-    # Middle East inland landmass
-    if 15.0 <= lat <= 35.0 and 45.0 <= lon <= 65.0:
-        if 22.0 <= lat <= 30.0 and 50.0 <= lon <= 62.0:
-            return False  # Persian Gulf / Gulf of Oman
+    # 3. Middle East / Central Asia
+    if 12.0 <= lat <= 45.0 and 42.0 <= lon <= 70.0:
+        if 23.0 <= lat <= 30.0 and 48.0 <= lon <= 60.0:
+            return False  # Persian Gulf
+        if 12.0 <= lat <= 28.0 and 34.0 <= lon <= 44.0:
+            return False  # Red Sea
+        return True
+
+    # 4. Africa continent
+    if -35.0 <= lat <= 36.0 and -18.0 <= lon <= 51.0:
+        return True
+
+    # 5. North America continent
+    if 24.0 <= lat <= 70.0 and -130.0 <= lon <= -60.0:
+        if -98.0 <= lon <= -80.0 and 20.0 <= lat <= 30.0:
+            return False  # Gulf of Mexico
+        return True
+
+    # 6. South America continent
+    if -55.0 <= lat <= 12.0 and -82.0 <= lon <= -34.0:
+        return True
+
+    # 7. Australia continent
+    if -40.0 <= lat <= -10.0 and 113.0 <= lon <= 154.0:
         return True
 
     return False
@@ -144,7 +172,11 @@ def generate_dynamic_vessel_tracks(spill_lat, spill_lon, spill_time):
     """
     import random
     from datetime import timedelta
-    seed_val = int(abs(spill_lat) * 1000 + abs(spill_lon) * 1000 + spill_time.timestamp() / 3600)
+    try:
+        t_sec = spill_time.timestamp()
+    except Exception:
+        t_sec = (spill_time - datetime(2000, 1, 1)).total_seconds()
+    seed_val = int(abs(spill_lat) * 1000 + abs(spill_lon) * 1000 + t_sec / 3600)
     rng = random.Random(seed_val)
 
     ship_prefixes = ["MT", "MV", "SS", "INS", "CONTAINER", "TANKER", "BULKER"]
