@@ -144,8 +144,7 @@ def load_dotenv_if_exists():
                 if line and not line.startswith("#") and "=" in line:
                     k, v = line.split("=", 1)
                     k, v = k.strip(), v.strip()
-                    if k not in os.environ:
-                        os.environ[k] = v
+                    os.environ[k] = v
 
 load_dotenv_if_exists()
 

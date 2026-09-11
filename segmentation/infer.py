@@ -88,17 +88,22 @@ def segment_scene(img, min_area_px=200):
     Returns a binary mask (uint8, 0/255) of candidate slick pixels.
     """
     denoised = cv2.medianBlur(img, 5)
-    # Otsu picks a global dark/bright split; slicks are the dark tail. This works well on
-    # a scene that's mostly uniform sea with a small anomalous slick (true for the
-    # synthetic demo scenes), but on a real, un-land-masked Sentinel-1 scene Otsu can
-    # instead split calm sea from land/choppy sea -- covering the majority of the image
-    # rather than isolating an anomaly. If that happens, fall back to a percentile
-    # threshold (darkest 2%), which is the standard alternative for dark-spot anomaly
-    # detection precisely because it doesn't assume a balanced bimodal split.
-    thresh_val, mask = cv2.threshold(denoised, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+
+    # Suppress outer border pixels (satellite swath margins and zero-padding)
+    margin = 25
+    valid_mask = (img > 0)
+    valid_mask[:margin, :] = False
+    valid_mask[-margin:, :] = False
+    valid_mask[:, :margin] = False
+    valid_mask[:, -margin:] = False
+
+    thresh_val, raw_mask = cv2.threshold(denoised, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    mask = (raw_mask & (valid_mask.astype(np.uint8) * 255))
+
+    valid_pixels = denoised[valid_mask] if np.any(valid_mask) else denoised
     if (mask > 0).mean() > MAX_PLAUSIBLE_DARK_FRACTION:
-        cutoff = np.percentile(denoised, FALLBACK_DARK_PERCENTILE)
-        mask = (denoised <= cutoff).astype(np.uint8) * 255
+        cutoff = np.percentile(valid_pixels, FALLBACK_DARK_PERCENTILE)
+        mask = ((denoised <= cutoff) & valid_mask).astype(np.uint8) * 255
 
     kernel = np.ones((5, 5), np.uint8)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=2)
@@ -110,6 +115,7 @@ def segment_scene(img, min_area_px=200):
     kept = [c for c in contours if cv2.contourArea(c) >= min_area_px]
     cv2.drawContours(clean, kept, -1, 255, thickness=cv2.FILLED)
     return clean, kept
+
 
 
 def px_to_lonlat(x, y, meta):

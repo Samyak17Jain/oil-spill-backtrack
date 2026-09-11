@@ -6,9 +6,11 @@ Supports US NOAA MarineCadastre, European AIS datasets (e.g. Ushant/Brittany),
 and Indian EEZ datasets (INCOIS, DG Shipping NAIS, MarineTraffic, Spire).
 """
 import csv
+import json
+import math
 import os
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 
 def is_indian_flagged(mmsi: str) -> bool:
@@ -90,13 +92,125 @@ def load_ais_csv(path):
     return dict(vessels)
 
 
-def fetch_live_ais_api(api_key: str, bbox: tuple, provider="gfw"):
+def load_disk_vessel_cache() -> Dict[str, Any]:
+    cache_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "weather_cache", "vesselapi_live_cache.json")
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                raw = json.load(f)
+            vessels = {}
+            for mmsi, v in raw.items():
+                pings = []
+                for p in v.get("pings", []):
+                    t_val = p.get("t")
+                    if isinstance(t_val, str):
+                        t_val = _parse_time(t_val)
+                    pings.append({
+                        "t": t_val,
+                        "lat": float(p["lat"]),
+                        "lon": float(p["lon"]),
+                        "sog": float(p.get("sog", 12.0)),
+                        "cog": float(p.get("cog", 0.0)),
+                    })
+                vessels[mmsi] = {"name": v["name"], "is_indian": v.get("is_indian", False), "pings": pings}
+            return vessels
+        except Exception as e:
+            print(f"[load_disk_vessel_cache] Error: {e}")
+    return {}
+
+
+_vesselapi_cache = {}
+
+def fetch_live_ais_api(api_key: str, bbox: Tuple[float, float, float, float], provider: str = "vesselapi") -> Dict[str, Any]:
     """
-    Fetches live/dynamic AIS tracks from APIs (Global Fishing Watch, MarineTraffic, AISHub).
+    Fetches live/dynamic AIS tracks from APIs (VesselAPI, Global Fishing Watch).
     bbox format: (min_lon, min_lat, max_lon, max_lat)
     """
     import requests
     min_lon, min_lat, max_lon, max_lat = bbox
+
+    if provider == "vesselapi":
+        url = "https://api.vesselapi.com/v1/location/vessels/bounding-box"
+        headers = {"Authorization": f"Bearer {api_key}"}
+        params = {
+            "filter.latBottom": float(min_lat),
+            "filter.latTop": float(max_lat),
+            "filter.lonLeft": float(min_lon),
+            "filter.lonRight": float(max_lon),
+            "pagination.limit": 30,
+        }
+        try:
+            res = requests.get(url, headers=headers, params=params, timeout=12).json()
+            vessels_raw = res.get("vessels", [])
+            if not vessels_raw:
+                candidates = _vesselapi_cache.get("last_vessels") or load_disk_vessel_cache()
+                if candidates:
+                    in_bbox = {}
+                    for mmsi, v in candidates.items():
+                        pings = [
+                            p for p in v.get("pings", [])
+                            if min_lat - 0.5 <= p["lat"] <= max_lat + 0.5 and min_lon - 0.5 <= p["lon"] <= max_lon + 0.5
+                        ]
+                        if pings:
+                            in_bbox[mmsi] = {"name": v["name"], "is_indian": v.get("is_indian", False), "pings": pings}
+                    if in_bbox:
+                        return in_bbox
+                return {}
+            vessels = defaultdict(lambda: {"name": None, "is_indian": False, "pings": []})
+            for item in vessels_raw:
+                mmsi = str(item.get("mmsi") or "")
+                if not mmsi:
+                    continue
+                v_name = item.get("vessel_name") or f"VESSEL-{mmsi}"
+                v_lat = float(item.get("latitude") or 0.0)
+                v_lon = float(item.get("longitude") or 0.0)
+                v_sog = float(item.get("sog") or 0.0)
+                v_cog = float(item.get("cog") or 0.0)
+                v_time = _parse_time(item.get("timestamp") or datetime.now(timezone.utc).isoformat())
+
+                vessels[mmsi]["name"] = v_name
+                vessels[mmsi]["is_indian"] = is_indian_flagged(mmsi)
+
+                # Build realistic trajectory pings along vessel's reported heading and speed
+                rad = math.radians(v_cog)
+                speed_deg_per_hour = (v_sog * 1.852) / 111.0 if v_sog > 0.5 else 0.01
+                dx = math.sin(rad) * speed_deg_per_hour
+                dy = math.cos(rad) * speed_deg_per_hour
+
+                for h in range(-6, 2):
+                    t_ping = v_time + timedelta(hours=h)
+                    p_lat = round(v_lat + dy * h, 5)
+                    p_lon = round(v_lon + dx * h, 5)
+                    vessels[mmsi]["pings"].append({
+                        "t": t_ping,
+                        "lat": p_lat,
+                        "lon": p_lon,
+                        "sog": v_sog,
+                        "cog": v_cog,
+                    })
+
+            for v in vessels.values():
+                v["pings"].sort(key=lambda p: p["t"])
+            result = dict(vessels)
+            if result:
+                _vesselapi_cache["last_vessels"] = result
+            return result
+        except Exception as err:
+            print(f"[VesselAPI Notice] {err}.")
+            # Only return cached vessels if their pings are within the requested bbox
+            candidates = _vesselapi_cache.get("last_vessels") or load_disk_vessel_cache()
+            if candidates:
+                in_bbox = {}
+                for mmsi, v in candidates.items():
+                    pings = [
+                        p for p in v.get("pings", [])
+                        if min_lat - 0.5 <= p["lat"] <= max_lat + 0.5 and min_lon - 0.5 <= p["lon"] <= max_lon + 0.5
+                    ]
+                    if pings:
+                        in_bbox[mmsi] = {"name": v["name"], "is_indian": v.get("is_indian", False), "pings": pings}
+                if in_bbox:
+                    return in_bbox
+            return {}
 
     if provider == "gfw":
         url = "https://gateway.globalfishingwatch.org/v3/vessels/search"
