@@ -16,7 +16,6 @@ was produced.
 import json
 import os
 
-import cv2
 import numpy as np
 try:
     from shapely.geometry import Polygon, mapping
@@ -72,6 +71,7 @@ except ImportError:
 
 
 def load_scene(png_path, meta_path):
+    import cv2
     img = cv2.imread(png_path, cv2.IMREAD_GRAYSCALE)
     with open(meta_path) as f:
         meta = json.load(f)
@@ -88,6 +88,7 @@ def segment_scene(img, min_area_px=200):
 
     Returns a binary mask (uint8, 0/255) of candidate slick pixels and kept contours.
     """
+    import cv2
     denoised = cv2.medianBlur(img, 5)
     h, w = img.shape
 
@@ -173,6 +174,7 @@ def segment_scene_unet(img, model_path, min_area_px=200, conf_thresh=0.5):
     Loads weights from model_path, runs 256x256 inference, and resizes the probability
     map back to full scene resolution.
     """
+    import cv2
     import torch
     from PIL import Image
     from torchvision import transforms

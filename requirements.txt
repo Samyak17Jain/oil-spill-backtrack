@@ -1,11 +1,9 @@
 numpy
 Pillow
 opencv-python-headless
-scikit-image
 shapely
 pandas
 fastapi
 uvicorn[standard]
 requests
-rasterio
 global-land-mask

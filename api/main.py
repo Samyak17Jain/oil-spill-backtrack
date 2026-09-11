@@ -39,7 +39,22 @@ from backtracking.drift import estimate_origin
 from backtracking.wind import fetch_era5_wind
 from backtracking.features import build_candidate_features
 from backtracking.scoring import rank_candidates
-from scripts.download_real_sar import load_dotenv_if_exists
+
+
+def load_dotenv_if_exists():
+    """Loads .env into os.environ without pulling in scripts/download_real_sar.py
+    (an offline SAR-download tool, not needed by the live API) and its rasterio
+    dependency -- kept as a plain-text loader instead of adding python-dotenv."""
+    env_path = os.path.join(HERE, ".env")
+    if not os.path.exists(env_path):
+        return
+    with open(env_path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ[k.strip()] = v.strip()
+
 
 load_dotenv_if_exists()
 
