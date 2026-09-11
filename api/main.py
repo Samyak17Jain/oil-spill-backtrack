@@ -422,6 +422,50 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/api/debug/gfw-reachability")
+def debug_gfw_reachability():
+    """
+    Temporary diagnostic: checks whether Global Fishing Watch's API is reachable
+    from wherever this backend is actually deployed (Render), as opposed to from
+    a developer's local network. Distinguishes a network-level failure (blocked/
+    unreachable) from a successful connection that's merely unauthorized (401,
+    which still proves the network path works). Not meant to stay in the API
+    long-term -- remove once the reachability question is answered.
+    """
+    import time
+    import requests
+
+    url = "https://gateway.globalfishingwatch.org/v3/vessels/search"
+    token = os.environ.get("GFW_API_TOKEN")
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+
+    result = {"url": url, "has_token": bool(token)}
+    start = time.time()
+    try:
+        resp = requests.get(url, headers=headers, params={"query": "test", "datasets[0]": "public-global-vessel-identity:latest"}, timeout=10)
+        result["reachable"] = True
+        result["status_code"] = resp.status_code
+        result["response_snippet"] = resp.text[:300]
+    except requests.exceptions.SSLError as e:
+        result["reachable"] = False
+        result["failure_type"] = "SSLError"
+        result["detail"] = str(e)[:300]
+    except requests.exceptions.ConnectionError as e:
+        result["reachable"] = False
+        result["failure_type"] = "ConnectionError"
+        result["detail"] = str(e)[:300]
+    except requests.exceptions.Timeout as e:
+        result["reachable"] = False
+        result["failure_type"] = "Timeout"
+        result["detail"] = str(e)[:300]
+    except Exception as e:
+        result["reachable"] = False
+        result["failure_type"] = type(e).__name__
+        result["detail"] = str(e)[:300]
+    result["elapsed_seconds"] = round(time.time() - start, 2)
+    return result
+
+
 frontend_dir = os.path.join(HERE, "frontend")
 app.mount("/static", StaticFiles(directory=frontend_dir), name="static")
 
