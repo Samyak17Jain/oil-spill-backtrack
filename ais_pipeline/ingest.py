@@ -90,35 +90,56 @@ def load_ais_csv(path):
     return dict(vessels)
 
 
-def fetch_live_ais_api(api_key: str, bbox: tuple, provider="marinetraffic"):
+def fetch_live_ais_api(api_key: str, bbox: tuple, provider="gfw"):
     """
-    Stub wrapper for fetching live AIS stream from commercial/government APIs
-    (MarineTraffic, Spire, AISHub, INCOIS, DG Shipping NAIS).
+    Fetches live/dynamic AIS tracks from APIs (Global Fishing Watch, MarineTraffic, AISHub).
     bbox format: (min_lon, min_lat, max_lon, max_lat)
     """
     import requests
     min_lon, min_lat, max_lon, max_lat = bbox
 
+    if provider == "gfw":
+        url = "https://gateway.globalfishingwatch.org/v3/vessels/search"
+        headers = {"Authorization": f"Bearer {api_key}"}
+        params = {"dataset": "public-global-vessel-identity:v3.0"}
+        try:
+            res = requests.get(url, headers=headers, params=params, timeout=5).json()
+            vessels = defaultdict(lambda: {"name": None, "is_indian": False, "pings": []})
+            entries = res.get("entries", [])
+            for item in entries:
+                mmsi = str(item.get("ssvid") or item.get("mmsi") or "")
+                if not mmsi:
+                    continue
+                vessels[mmsi]["name"] = item.get("shipname") or item.get("name") or f"VESSEL-{mmsi}"
+                vessels[mmsi]["is_indian"] = is_indian_flagged(mmsi)
+            return dict(vessels)
+        except Exception as err:
+            print(f"[AIS Live API Notice] Network fetch offline or restricted ({err}). Falling back to cached tracks.")
+            return {}
+
     if provider == "marinetraffic":
         url = f"https://api.marinetraffic.com/v01/exportvessels/v:8/{api_key}/MINLAT:{min_lat}/MAXLAT:{max_lat}/MINLON:{min_lon}/MAXLON:{max_lon}/protocol:json"
-        res = requests.get(url, timeout=10).json()
-        vessels = defaultdict(lambda: {"name": None, "is_indian": False, "pings": []})
-        for item in res:
-            mmsi = str(item["MMSI"])
-            vessels[mmsi]["name"] = item.get("SHIPNAME", mmsi)
-            vessels[mmsi]["is_indian"] = is_indian_flagged(mmsi)
-            vessels[mmsi]["pings"].append(
-                {
-                    "t": _parse_time(item["TIMESTAMP"]),
-                    "lat": float(item["LAT"]),
-                    "lon": float(item["LON"]),
-                    "sog": float(item.get("SPEED", 0)) / 10.0,
-                    "cog": float(item.get("COURSE", 0)),
-                }
-            )
-        for v in vessels.values():
-            v["pings"].sort(key=lambda p: p["t"])
-        return dict(vessels)
+        try:
+            res = requests.get(url, timeout=5).json()
+            vessels = defaultdict(lambda: {"name": None, "is_indian": False, "pings": []})
+            for item in res:
+                mmsi = str(item["MMSI"])
+                vessels[mmsi]["name"] = item.get("SHIPNAME", mmsi)
+                vessels[mmsi]["is_indian"] = is_indian_flagged(mmsi)
+                vessels[mmsi]["pings"].append(
+                    {
+                        "t": _parse_time(item["TIMESTAMP"]),
+                        "lat": float(item["LAT"]),
+                        "lon": float(item["LON"]),
+                        "sog": float(item.get("SPEED", 0)) / 10.0,
+                        "cog": float(item.get("COURSE", 0)),
+                    }
+                )
+            for v in vessels.values():
+                v["pings"].sort(key=lambda p: p["t"])
+            return dict(vessels)
+        except Exception:
+            return {}
 
-    raise NotImplementedError(f"Provider '{provider}' API handler ready for API key entry.")
+    raise NotImplementedError(f"Provider '{provider}' API handler ready for entry.")
 

@@ -135,10 +135,27 @@ def extract_and_process_tiff(zip_path, bounds, out_png, out_json):
                 json.dump(meta, f, indent=2)
             print(f"Saved Metadata to {out_json}")
 
+def load_dotenv_if_exists():
+    env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+    if os.path.exists(env_path):
+        with open(env_path, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    k, v = k.strip(), v.strip()
+                    if k not in os.environ:
+                        os.environ[k] = v
+
+load_dotenv_if_exists()
+
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Download and process Sentinel-1 SAR data.")
-    parser.add_argument("--user", help="Copernicus Data Space Ecosystem username", default=os.environ.get("COPERNICUS_USER"))
-    parser.add_argument("--password", help="Copernicus Data Space Ecosystem password", default=os.environ.get("COPERNICUS_PWD"))
+    parser = argparse.ArgumentParser(description="Download Sentinel-1 GRD imagery from Copernicus Data Space Ecosystem")
+    user_default = os.environ.get("COPERNICUS_USERNAME") or os.environ.get("COPERNICUS_USER")
+    pwd_default = os.environ.get("COPERNICUS_PASSWORD") or os.environ.get("COPERNICUS_PWD")
+    
+    parser.add_argument("--user", help="Copernicus Data Space Ecosystem username", default=user_default)
+    parser.add_argument("--password", help="Copernicus Data Space Ecosystem password", default=pwd_default)
     
     args = parser.parse_args()
     user = args.user

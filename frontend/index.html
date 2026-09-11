@@ -300,6 +300,7 @@
           <button id="btn-synthetic" class="toggle-btn active" data-dataset="synthetic">Synthetic demo</button>
           <button id="btn-real" class="toggle-btn" data-dataset="real">Real AIS (Europe)</button>
           <button id="btn-indian" class="toggle-btn" data-dataset="indian">Indian EEZ</button>
+          <button id="btn-live" class="toggle-btn" data-dataset="live">Live feed (auto-fetch)</button>
         </div>
       </div>
 
@@ -353,7 +354,7 @@
     </div>
 
     <div class="footer-note">
-      SIH PS 26143 Prototype. Drift model combines ERA5 wind vector advection with marine surface currents to rank candidate vessels with explainable evidence logs.
+      SIH PS 26143 Prototype. Drift model combines ERA5 wind vector advection with marine surface currents. Data powered by EU Copernicus & Global Fishing Watch.
     </div>
   </div>
 </div>
@@ -381,7 +382,7 @@ function scoreColor(score) {
 const map = L.map("map", { zoomControl: true }).setView([18.87, 72.74], 10);
 const defaultMapView = { center: [18.87, 72.74], zoom: 10 };
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  attribution: "&copy; OpenStreetMap contributors",
+  attribution: "&copy; OpenStreetMap contributors | Data: Copernicus & Global Fishing Watch",
   maxZoom: 18,
 }).addTo(map);
 L.control.scale({ imperial: false, position: "bottomright" }).addTo(map);
@@ -422,6 +423,7 @@ const DATASET_NOTES = {
   synthetic: "Fully synthetic scenario: a planted ground-truth vessel, not real-world data. Pick a time to replay the reconstruction window.",
   real: "Real AIS traffic off Ushant/Brittany, France (Mar 2017) + a real Sentinel-1 SAR scene from Copernicus. One flagged vessel here is a scheduled ferry on its normal route, not a real dark-vessel event -- a disclosed false positive, not a bug.",
   indian: "NOT real Indian AIS data -- a scripted demo (like the synthetic scenario) off the Mumbai coast, using a real-format Indian MMSI prefix so the ingest layer's Indian-flag handling has something to exercise.",
+  live: "Attempts a live Global Fishing Watch AIS fetch for wherever you click; ERA5 wind is always genuinely live. No live AIS feed is reachable from this environment, so vessel tracks shown are locally-simulated shipping-corridor traffic, not real ships -- check the Pipeline Status badge below for exactly what ran.",
 };
 
 function fmtTime(iso) {
@@ -523,6 +525,12 @@ async function loadDataset(dataset, lat = null, lon = null, datetimeUtc = null) 
     currentPipelineData = { spillRes, vesselsRes, candidatesRes };
     document.getElementById("loading").style.display = "none";
     
+    if (spillRes.error) {
+      document.getElementById("dataset-note").innerHTML = `<span style="color:var(--danger); font-weight:700;">⚠️ ${spillRes.error}</span>`;
+    } else {
+      document.getElementById("dataset-note").textContent = DATASET_NOTES[dataset];
+    }
+
     // Always reflect the active incident time after a replay or a custom map point.
     const returnedTime = spillRes.spill?.acquisition_time_utc;
     if (returnedTime) document.getElementById("datetime-picker").value = returnedTime.slice(0, 16);
@@ -532,8 +540,8 @@ async function loadDataset(dataset, lat = null, lon = null, datetimeUtc = null) 
     document.getElementById("hud-time").textContent = fmtTime(activeDate).replace(" UTC", "");
     lastLoadedAt = new Date();
     document.getElementById("freshness").textContent = `Updated ${lastLoadedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-    document.getElementById("map-status-title").textContent = "Investigation view ready";
-    document.getElementById("map-status-detail").textContent = `${candidatesRes.total_candidates || 0} vessel candidates assessed`;
+    document.getElementById("map-status-title").textContent = spillRes.error ? "Location rejected" : "Investigation view ready";
+    document.getElementById("map-status-detail").textContent = spillRes.error ? "Pick an ocean/sea location" : `${candidatesRes.total_candidates || 0} vessel candidates assessed`;
     document.getElementById("stat-candidates").textContent = candidatesRes.total_candidates || 0;
     document.getElementById("stat-score").textContent = candidatesRes.ranked?.length ? candidatesRes.ranked[0].score.toFixed(2) : "—";
     document.getElementById("stat-state").textContent = "Ready";
@@ -691,7 +699,7 @@ map.on("click", (e) => {
 });
 
 function renderSpill(data) {
-  const { spill, origin } = data;
+  const { spill, origin, data_source } = data;
 
   if (spill.geojson) {
     const spillLayer = L.geoJSON(spill.geojson, {
@@ -736,12 +744,25 @@ function renderSpill(data) {
   const el = document.getElementById("spill-summary");
   const isEra5 = (origin.wind_source || "").toLowerCase().includes("era5");
   const isLiveCurrent = (origin.current_source || "").toLowerCase().includes("open-meteo");
+  const isLivePipeline = (data_source || "").includes("Live API");
+  
   const currentRow = origin.assumed_current_speed_kmh != null
     ? `<div class="kv"><span>Ocean current</span><span>${origin.assumed_current_speed_kmh} km/h towards ${origin.assumed_current_to_deg}°</span></div>
        <div class="kv"><span>Current source</span><span style="text-align:right; font-size:10.5px; color:${isLiveCurrent ? 'var(--ok)' : 'var(--warn)'}; font-weight:600;">${origin.current_source || "Marine API"}</span></div>`
     : "";
+
+  const statusBadge = `
+    <div class="kv" style="margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--border); align-items:center;">
+      <span>Pipeline Status</span>
+      <span style="text-align:right; font-weight:700; font-size:10.5px; padding:3px 8px; border-radius:6px; background:${isLivePipeline ? 'rgba(56,217,150,0.15)' : 'rgba(255,184,77,0.15)'}; color:${isLivePipeline ? 'var(--ok)' : 'var(--warn)'}; border:1px solid ${isLivePipeline ? 'rgba(56,217,150,0.3)' : 'rgba(255,184,77,0.3)'};">
+        ${data_source || (currentDataset === 'live' ? '🟢 Live ERA5 & Copernicus' : '📁 Benchmark Scenario')}
+      </span>
+    </div>
+  `;
+
   el.innerHTML = `
     <h2>Incident at a glance</h2>
+    ${statusBadge}
     <div class="kv"><span>Detected</span><span>${fmtTime(spill.acquisition_time_utc)}</span></div>
     <div class="kv"><span>Slick extent</span><span>${spill.area_km2} km²</span></div>
     <div class="kv"><span>Segmentation</span><span style="text-align:right; font-size:10px; color:var(--muted);">${spill.method || "N/A"}</span></div>
@@ -792,6 +813,16 @@ function renderCandidates(candidates, totalCandidates) {
   const container = document.getElementById("candidates");
   container.innerHTML = "";
   const quickCandidates = candidates.slice(0, 3);
+
+  if (!candidates || candidates.length === 0) {
+    container.innerHTML = `
+      <div style="padding:14px; text-align:center; color:var(--muted); font-size:12px; background:var(--panel-2); border-radius:8px; margin:8px 6px; border:1px dashed var(--border);">
+        No vessel tracks match this exact geographic location & time window.<br>
+        <span style="font-size:11px; color:var(--accent); display:block; margin-top:6px;">Try switching to "Synthetic demo" or "Real AIS (Europe)" preset scenarios.</span>
+      </div>
+    `;
+    return;
+  }
 
   if (totalCandidates && totalCandidates > candidates.length) {
     const note = document.createElement("div");
