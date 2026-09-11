@@ -117,8 +117,11 @@ def is_land(lat: float, lon: float) -> bool:
             return False  # Bay of Bengal offshore water
         return True  # Inland Indian landmass
 
-    # Europe inland landmass
-    if 43.0 <= lat <= 60.0 and -3.0 <= lon <= 25.0:
+    # Europe inland landmass. Western edge extended to -8.0 (not -3.0) -- the
+    # original box didn't reach Brittany at all, so any point there (land or
+    # sea) fell through as "not land" by default. Confirmed this let inland
+    # points like Morlaix, France pass as valid before this fix.
+    if 43.0 <= lat <= 60.0 and -8.0 <= lon <= 25.0:
         if -6.0 <= lon <= -4.0 and 47.5 <= lat <= 49.5:
             return False  # English channel / Ushant water
         if -10.0 <= lon <= -1.5 and 43.5 <= lat <= 48.0:
@@ -395,6 +398,9 @@ def get_spill(dataset: str = Query("synthetic"), lat: float = None, lon: float =
         "bbox": result["bbox"],
         "wind": result.get("wind"),
         "currents": result["origin"].get("current_data"),
+        "error": result.get("error"),
+        "is_land": result.get("is_land", False),
+        "data_source": result.get("data_source"),
     }
 
 
