@@ -262,7 +262,7 @@
       <div class="hud-pill"><strong>UTC</strong><span id="hud-time">Waiting for scene</span></div>
     </div>
     <div class="map-toolbar" aria-label="Map controls">
-      <button class="map-tool active" id="btn-toggle-coverage" type="button">📡 Live AIS Zones</button>
+      <button class="map-tool active" id="btn-toggle-coverage" type="button">📡 AIS Attempt Zones</button>
       <button class="map-tool" id="btn-fit-map" type="button">Fit incident</button>
       <button class="map-tool" id="btn-reset-map" type="button">Reset view</button>
     </div>
@@ -344,7 +344,7 @@
         <div class="row"><span class="swatch" style="background:#ffb84d; border:1px dashed #ffb84d;"></span> Drift-corrected estimated origin</div>
         <div class="row"><span class="swatch" style="background:#4da3ff;"></span> Vessel track (color = score)</div>
         <div class="row"><span class="swatch" style="background:#f5c76d; border:1px dashed #f5c76d;"></span> AIS transponder gap (vessel dark)</div>
-        <div class="row"><span class="swatch" style="border:1.5px dashed #2dd4bf; background:rgba(45,212,191,0.25);"></span> Live AIS Radar Zone (&lt;100 km)</div>
+        <div class="row"><span class="swatch" style="border:1.5px dashed #2dd4bf; background:rgba(45,212,191,0.25);"></span> AIS Attempt Zone -- live fetch tried here, falls back to simulated corridor</div>
       </div>
     </div>
 
@@ -405,7 +405,7 @@ const AIS_RADAR_ZONES = [
   {
     id: "na-west",
     name: "North America Pacific & California (<100km)",
-    badge: "📡 LIVE AIS ZONE · US West Coast & Pacific",
+    badge: "📡 AIS ATTEMPT ZONE · US West Coast & Pacific",
     badgePos: [35.0, -122.5],
     coords: [
       [50.0, -128.5], [50.0, -122.0], [46.0, -121.5], [42.0, -121.5],
@@ -418,7 +418,7 @@ const AIS_RADAR_ZONES = [
   {
     id: "na-east",
     name: "North America Atlantic & Gulf of Mexico (<100km)",
-    badge: "📡 LIVE AIS ZONE · US East Coast & Gulf",
+    badge: "📡 AIS ATTEMPT ZONE · US East Coast & Gulf",
     badgePos: [28.5, -89.0],
     coords: [
       [45.0, -65.0], [40.0, -68.0], [35.0, -72.0], [30.0, -75.0], [25.0, -78.0],
@@ -431,7 +431,7 @@ const AIS_RADAR_ZONES = [
   {
     id: "europe-atlantic",
     name: "Western Europe & English Channel (<100km)",
-    badge: "📡 LIVE AIS ZONE · Western Europe & Channel",
+    badge: "📡 AIS ATTEMPT ZONE · Western Europe & Channel",
     badgePos: [48.7, -5.2],
     coords: [
       [59.0, -13.0], [59.0, 3.0], [54.0, 8.0], [51.0, 4.0],
@@ -443,7 +443,7 @@ const AIS_RADAR_ZONES = [
   {
     id: "mediterranean",
     name: "Mediterranean Sea & Gibraltar (<100km)",
-    badge: "📡 LIVE AIS ZONE · Mediterranean Sea",
+    badge: "📡 AIS ATTEMPT ZONE · Mediterranean Sea",
     badgePos: [38.5, 15.0],
     coords: [
       [35.5, -6.5], [36.5, -6.5], [43.5, 3.0], [44.5, 9.0], [45.5, 14.0],
@@ -454,7 +454,7 @@ const AIS_RADAR_ZONES = [
   {
     id: "india-west",
     name: "India West Coast & Mumbai EEZ (<100km)",
-    badge: "📡 LIVE AIS ZONE · India West Coast",
+    badge: "📡 AIS ATTEMPT ZONE · India West Coast",
     badgePos: [18.9, 71.9],
     coords: [
       [23.5, 68.0], [22.2, 68.0], [20.8, 69.5], [19.8, 71.0],
@@ -467,7 +467,7 @@ const AIS_RADAR_ZONES = [
   {
     id: "india-east",
     name: "India East Coast & Bay of Bengal (<100km)",
-    badge: "📡 LIVE AIS ZONE · India East Coast",
+    badge: "📡 AIS ATTEMPT ZONE · India East Coast",
     badgePos: [13.2, 80.6],
     coords: [
       [8.0, 77.5], [9.5, 79.2], [12.0, 81.0], [14.0, 81.8],
@@ -479,7 +479,7 @@ const AIS_RADAR_ZONES = [
   {
     id: "middle-east",
     name: "Persian Gulf, Arabian Gulf & Red Sea (<100km)",
-    badge: "📡 LIVE AIS ZONE · Persian Gulf & Red Sea",
+    badge: "📡 AIS ATTEMPT ZONE · Persian Gulf & Red Sea",
     badgePos: [25.5, 55.5],
     coords: [
       [30.5, 47.8], [27.0, 51.5], [25.0, 54.5], [24.0, 57.5],
@@ -493,7 +493,7 @@ const AIS_RADAR_ZONES = [
   {
     id: "east-asia",
     name: "Malacca Strait, South China Sea & Japan (<100km)",
-    badge: "📡 LIVE AIS ZONE · Malacca & East Asia",
+    badge: "📡 AIS ATTEMPT ZONE · Malacca & East Asia",
     badgePos: [1.3, 103.8],
     coords: [
       [1.0, 101.5], [4.5, 99.5], [7.0, 99.0], [9.0, 101.5],
@@ -536,7 +536,7 @@ function initAisRadarZones() {
       interactive: true,
     });
     poly.bindTooltip(
-      `<b>📡 ${zone.name}</b><br><span style="font-size:10px; color:#cbfbf3;">Terrestrial VHF AIS Radar Horizon (&lt;100 km).<br>Inside this boundary, real-time live ships are actively fetched via VesselAPI.</span>`,
+      `<b>📡 ${zone.name}</b><br><span style="font-size:10px; color:#cbfbf3;">Terrestrial VHF AIS Radar Horizon (&lt;100 km).<br>Inside this boundary, the pipeline attempts a live AIS fetch; if no live feed responds, a simulated regional shipping corridor is shown instead — check the Pipeline Status badge for what actually ran.</span>`,
       { sticky: true, className: "nocturne-tooltip" }
     );
     aisCoverageLayerGroup.addLayer(poly);
@@ -573,15 +573,15 @@ map.on("mousemove", (event) => {
   const coordElem = document.getElementById("map-coordinates");
 
   if (activeZone) {
-    coordElem.innerHTML = `${lat.toFixed(4)}°, ${lon.toFixed(4)}° &nbsp;<span style="color:#2dd4bf; font-weight:700;">🟢 LIVE AIS ZONE</span>`;
+    coordElem.innerHTML = `${lat.toFixed(4)}°, ${lon.toFixed(4)}° &nbsp;<span style="color:#2dd4bf; font-weight:700;">📡 AIS ATTEMPT ZONE</span>`;
   } else {
     coordElem.innerHTML = `${lat.toFixed(4)}°, ${lon.toFixed(4)}° &nbsp;<span style="color:#8ca4a3; font-size:9px;">📡 OPEN OCEAN</span>`;
   }
 
   if (customSpillMode) {
     if (activeZone) {
-      document.getElementById("map-status-title").textContent = "🟢 Inside Live AIS Zone";
-      document.getElementById("map-status-detail").textContent = `Click to place spill — real-time ships active in ${activeZone.name}`;
+      document.getElementById("map-status-title").textContent = "📡 Inside AIS Attempt Zone";
+      document.getElementById("map-status-detail").textContent = `Click to place spill — will attempt a live AIS fetch for ${activeZone.name}, falling back to a simulated corridor if none responds`;
     } else {
       document.getElementById("map-status-title").textContent = "📡 Deep Ocean Corridor (>100 km)";
       document.getElementById("map-status-detail").textContent = "Click to place spill — dynamic shipping corridor will be generated";
@@ -870,7 +870,7 @@ customBtn.addEventListener("click", () => {
   customSpillMode = !customSpillMode;
   customBtn.classList.toggle("active", customSpillMode);
   customBtn.querySelector("span").textContent = customSpillMode 
-    ? "Click map: inside teal zone for live AIS, or open sea for corridor…"
+    ? "Click map: teal zone attempts live AIS, open sea uses a simulated corridor…"
     : "Place custom spill point on map";
   if (customSpillMode && !showAisCoverage) {
     showAisCoverage = true;

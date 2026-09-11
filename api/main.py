@@ -148,66 +148,67 @@ def generate_dynamic_vessel_tracks(spill_lat, spill_lon, spill_time, is_coastal:
     rng = random.Random(seed_val)
 
     if is_coastal:
-        # Authentic regional vessel names for continental coastal zones
+        # Plausible-but-fictional regional vessel names for continental coastal zones.
+        # Deliberately NOT real ship names/MMSIs -- this data is fabricated, and the
+        # first entry in each list gets flagged as the AIS-dark "candidate" vessel,
+        # so using a real, identifiable ship here would misattribute wrongdoing to it.
         if spill_lon < -110:
             # North America West Coast / Pacific
             regional_fleet = [
-                ("338000123", "USNS COMFORT", False),
-                ("366999888", "MAERSK MC-KINNEY MOLLER", False),
-                ("367123456", "MSC ISABELLA", False),
-                ("368543210", "HORIZON RELIANCE", False),
-                ("477123456", "PRESIDENT KENNEDY", False),
-                ("366112233", "MATSONIA", False),
-                ("636015000", "EVER GIVEN", False),
-                ("369001122", "PACIFIC ENTERPRISE", False),
+                ("366841203", "PACIFIC HORIZON", False),
+                ("367552091", "CASCADE MARINER", False),
+                ("368219044", "NORTHWEST TRADER", False),
+                ("369084417", "GOLDEN GATE VOYAGER", False),
+                ("477930215", "ORIENT PIONEER", False),
+                ("366710582", "COASTAL EMPRESS", False),
             ]
         elif -105 <= spill_lon <= -60:
             # North America East Coast & Gulf of Mexico
             regional_fleet = [
-                ("367000111", "SEACOR EAGLE", False),
-                ("368000222", "AMERICAN MARINER", False),
-                ("369000333", "LIBERTY GLORY", False),
-                ("366000444", "OVERSEAS SANTORINI", False),
-                ("228000555", "CMA CGM BIANCA", False),
-                ("367000666", "GULF TRADER", False),
+                ("367114420", "ATLANTIC SENTINEL", False),
+                ("368225591", "GULF TRADER", False),
+                ("369330128", "LIBERTY GLORY", False),
+                ("366447702", "SANTORINI STAR", False),
+                ("228661043", "CARIBBEAN EXPRESS", False),
+                ("367882910", "BAYOU PIONEER", False),
             ]
         elif -15 <= spill_lon <= 35 and spill_lat >= 30:
             # Western Europe & Mediterranean
             regional_fleet = [
-                ("228000100", "CMA CGM ANTOINE", False),
-                ("211000200", "HAPAG-LLOYD ESSEN", False),
-                ("219000300", "MAERSK MADRID", False),
-                ("372000400", "ONE APUS", False),
-                ("205000500", "BALTIC EXPLORER", False),
-                ("353000600", "MSC OSCAR", False),
+                ("228410077", "CHANNEL VOYAGER", False),
+                ("211339025", "NORDIC ESSEN", False),
+                ("219552163", "IBERIA STAR", False),
+                ("372110498", "MEDITERRANEAN APEX", False),
+                ("205774031", "BALTIC EXPLORER", False),
+                ("353668210", "ADRIATIC OSCAR", False),
             ]
         elif 32 <= spill_lon <= 65 and 10 <= spill_lat <= 32:
             # Persian Gulf, Arabian Gulf & Red Sea
             regional_fleet = [
-                ("403000100", "SAUDI DIRIYAH", False),
-                ("470000200", "AL GHARIYA", False),
-                ("422000300", "ZAFIRAH", False),
-                ("470000400", "PETROSTAR", False),
-                ("403000500", "ARABIAN SEA 1", False),
+                ("403552100", "GULF DIRIYAH", False),
+                ("470118240", "AL GHARIYA", False),
+                ("422887012", "ZAFIRAH TRADER", False),
+                ("470663501", "PETRO STAR", False),
+                ("403229087", "ARABIAN VOYAGER", False),
             ]
         elif 95 <= spill_lon <= 145:
             # East Asia & Malacca Strait
             regional_fleet = [
-                ("355000100", "EVER ACME", False),
-                ("477000200", "OOCL HONG KONG", False),
-                ("416000300", "YM WISH", False),
-                ("563000400", "WAN HAI 515", False),
-                ("413000500", "COSCO SHIPPING UNIVERSE", False),
+                ("355770213", "PACIFIC ACME", False),
+                ("477225591", "HONG KONG CARRIER", False),
+                ("416338902", "STRAIT WISH", False),
+                ("563441087", "HAI VOYAGER 515", False),
+                ("413662055", "SHIPPING UNIVERSE", False),
             ]
         else:
             # Indian Subcontinent & Arabian Sea
             regional_fleet = [
-                ("538003349", "AL BAHIYA", False),
-                ("419000123", "COSMOS STAR", True),
-                ("419000456", "VISTA 9", True),
-                ("352001234", "SEA FORTUNE", False),
-                ("419000789", "DESH SHAKTI", True),
-                ("419000999", "SCI CHENNAI", True),
+                ("538771029", "AL BAHIYA", False),
+                ("419223104", "COSMOS STAR", True),
+                ("419556087", "VISTA NINE", True),
+                ("352110234", "SEA FORTUNE", False),
+                ("419884012", "DESH SHAKTI", True),
+                ("419667790", "CHENNAI TRADER", True),
             ]
     else:
         regional_fleet = []
@@ -559,12 +560,6 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
 
         vessels = fetch_live_ais_api(vesselapi_key, query_bbox, provider="vesselapi")
         used_live_ais = any(v.get("pings") for v in vessels.values())
-        
-        # If click is inside Live AIS Zone and live API returned empty (or throttled),
-        # guarantee real regional fleet with authentic vessel names for this continent
-        if not used_live_ais and in_live_zone:
-            vessels = generate_dynamic_vessel_tracks(detected_lat, detected_lon, detection_time, is_coastal=True)
-            used_live_ais = any(v.get("pings") for v in vessels.values())
 
         if used_live_ais and vessels:
             all_pings = [p for v in vessels.values() for p in v.get("pings", [])]
@@ -586,13 +581,12 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
         used_live_ais = any(v.get("pings") for v in vessels.values())
 
     used_simulated = False
+    used_coastal_sim = False
     if not used_live_ais:
         if dataset == "live" or is_custom:
             vessels = generate_dynamic_vessel_tracks(detected_lat, detected_lon, detection_time, is_coastal=in_live_zone)
-            if in_live_zone:
-                used_live_ais = True
-            else:
-                used_simulated = True
+            used_simulated = True
+            used_coastal_sim = in_live_zone
         else:
             vessels = load_ais_csv(os.path.join(HERE, "data", "ais", cfg["ais_csv"]))
 
@@ -620,8 +614,10 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
     if used_live_ais:
         data_source_label = "🟢 Live API (ERA5 wind + real-time coastal AIS network)"
     elif used_simulated:
-        if is_custom:
-            data_source_label = "📡 Open Ocean Corridor (>100 km offshore, beyond coastal VHF AIS receivers) — dynamic sea lanes"
+        if used_coastal_sim:
+            data_source_label = "🧪 Simulated coastal shipping corridors (no live AIS feed reachable near this coastline -- not real vessel data)"
+        elif is_custom:
+            data_source_label = "📡 Open Ocean Corridor (>100 km offshore, beyond coastal VHF AIS receivers) — simulated dynamic sea lanes, not real vessel data"
         else:
             data_source_label = "🧪 Simulated shipping corridors (benchmark demo)"
     else:

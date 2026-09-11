@@ -11,6 +11,7 @@ import math
 import os
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
+from typing import Any, Dict, Tuple
 
 
 def is_indian_flagged(mmsi: str) -> bool:
