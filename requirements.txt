@@ -6,4 +6,3 @@ pandas
 fastapi
 uvicorn[standard]
 requests
-global-land-mask
