@@ -236,512 +236,6 @@
   #sidebar{position:relative;background:linear-gradient(180deg,#fbfdfc 0%,#f3f8f6 100%)}#sidebar::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#0f9f8f,#72d6c8 62%,transparent);z-index:2}#sidebar header{padding:18px 18px 12px;background:radial-gradient(420px 180px at 105% -15%,rgba(20,160,143,.18),transparent 62%),transparent}#sidebar header h1{font-size:22px;letter-spacing:-.055em;margin-bottom:5px}#sidebar header p{font-size:10.5px;line-height:1.45}.signal-strip{display:none}.dashboard-stats{margin-top:12px}.sidebar-nav{display:flex;align-items:center;gap:2px;margin:13px -2px 0;padding-bottom:1px;border-bottom:1px solid rgba(34,89,87,.14)}.side-nav{position:relative;border:0;background:transparent;padding:6px 7px;color:#779092;font:500 9px "IBM Plex Mono",monospace;cursor:pointer}.side-nav:last-child{margin-left:auto;color:#087d72}.side-nav.active{color:#173f40}.side-nav.active::after{content:"";position:absolute;right:7px;bottom:-2px;left:7px;height:2px;background:#0f9f8f}.control-group{margin-top:11px}.dataset-note{display:none}.map-action-btn{margin-top:9px}.section{padding:11px 18px}.section h2{margin-bottom:6px}.section#spill-summary{background:linear-gradient(90deg,rgba(220,241,235,.57),transparent);border-left:2px solid rgba(15,159,143,.6)}.section#spill-summary .kv{font-size:10px}.inline-detail-btn,.view-all-btn,.candidate-dossier-btn{border:0;background:transparent;color:#087d72;font:500 9px "IBM Plex Mono",monospace;cursor:pointer;padding:5px 0}.inline-detail-btn:hover,.view-all-btn:hover,.candidate-dossier-btn:hover{text-decoration:underline}.side-activity{background:rgba(231,243,239,.46)}.activity-feed{display:grid;gap:6px}.activity-feed>div{position:relative;padding:5px 5px 5px 15px;border-left:1px solid rgba(15,159,143,.28)}.activity-feed i{position:absolute;left:-3px;top:8px;width:5px;height:5px;border-radius:50%;background:#0f9f8f;box-shadow:0 0 0 3px rgba(15,159,143,.12)}.activity-feed span{font:600 8px "IBM Plex Mono",monospace;color:#0a8175}.activity-feed p{margin:2px 0 0;color:#587375;font-size:10px}.card{padding:9px 10px}.card .evidence{display:none}.card:hover .evidence,.card.selected .evidence{display:block}.candidate-dossier-btn{display:block;margin-top:5px}.view-all-btn{width:100%;margin:5px 0 9px;padding:8px;border-top:1px solid rgba(34,89,87,.13);text-align:left}.export-bar{position:sticky;bottom:0;padding:9px 18px;border-top:1px solid rgba(34,89,87,.12)}.footer-note{display:none}
   #boot-screen{position:fixed;z-index:3000;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden;background:radial-gradient(600px 430px at 50% 43%,#173d3d,transparent 65%),#061113;color:#e7f4f1;transition:opacity .55s ease,visibility .55s ease}#boot-screen::before{content:"";position:absolute;inset:-50%;opacity:.22;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 36px,rgba(82,231,209,.15) 37px 38px,transparent 39px 74px);animation:bootDrift 18s linear infinite}.boot-orbit{position:relative;width:112px;height:112px;margin-bottom:25px;border:1px solid rgba(109,236,214,.36);border-radius:50%;background:conic-gradient(from 0deg,rgba(45,212,191,.28),transparent 65deg,transparent);animation:radarRotate 3s linear infinite}.boot-orbit i{position:absolute;inset:18px;border:1px solid rgba(109,236,214,.27);border-radius:50%}.boot-orbit i:nth-child(2){inset:43px}.boot-orbit b{position:absolute;left:51px;top:51px;width:10px;height:10px;border-radius:50%;background:#5eead4;box-shadow:0 0 0 9px rgba(45,212,191,.15),0 0 22px #2dd4bf}.boot-kicker{position:relative;color:#71e7d6;font:600 9px "IBM Plex Mono",monospace;letter-spacing:.18em}#boot-screen h1{position:relative;margin:10px 0 8px;text-align:center;font:600 clamp(29px,4vw,48px)/.95 "Space Grotesk",sans-serif;letter-spacing:-.065em}#boot-status{position:relative;margin:0;color:#a9c5c0;font:10px "IBM Plex Mono",monospace}.boot-progress{position:relative;width:190px;height:2px;margin:20px 0;background:rgba(141,222,210,.2);overflow:hidden}.boot-progress span{display:block;width:45%;height:100%;background:#5eead4;animation:bootLoad 1.1s ease-out forwards}#btn-enter-console{position:relative;margin-top:2px;padding:9px 12px;border:1px solid rgba(94,234,212,.48);background:rgba(45,212,191,.08);color:#bff8ef;font:500 10px "IBM Plex Mono",monospace;opacity:.35;pointer-events:none;transition:all .25s;cursor:pointer}#btn-enter-console span{margin-left:8px;color:#5eead4}.boot-ready #btn-enter-console{opacity:1;pointer-events:auto}.boot-complete{opacity:0;visibility:hidden;pointer-events:none}.cursor-trail{position:fixed;z-index:2999;width:7px;height:7px;margin:-3.5px;border-radius:50%;pointer-events:none;background:rgba(15,159,143,.72);box-shadow:0 0 0 3px rgba(15,159,143,.13),0 0 10px rgba(15,159,143,.32);animation:cursorFade .65s ease-out forwards}
   body.casefile-open{overflow:hidden}#dossier-page{position:fixed;z-index:2500;inset:0;display:none;background:#edf5f2;color:#183435}#dossier-page.open{display:block;animation:pageIn .28s ease-out}.dossier-topbar{height:52px;display:flex;align-items:center;gap:20px;padding:0 24px;border-bottom:1px solid rgba(34,89,87,.15);background:rgba(252,254,253,.92)}.dossier-topbar button{border:0;background:transparent;color:#0b8175;font:500 10px "IBM Plex Mono",monospace;cursor:pointer}.dossier-topbar span{margin:auto;font:500 9px "IBM Plex Mono",monospace;color:#688184;letter-spacing:.09em}.dossier-topbar span b{color:#274a4b}.dossier-layout{display:grid;grid-template-columns:210px minmax(0,1fr);height:calc(100vh - 52px)}.dossier-rail{padding:26px 18px;border-right:1px solid rgba(34,89,87,.14);background:linear-gradient(180deg,#f7fbf9,#e9f3ef)}.dossier-wordmark{font:600 13px "Space Grotesk",sans-serif;letter-spacing:.17em;color:#176860}.dossier-rail p{margin:5px 0 28px;color:#729092;font:9px "IBM Plex Mono",monospace}.dossier-tab{display:block;width:100%;padding:9px 4px;border:0;border-bottom:1px solid rgba(34,89,87,.1);background:transparent;color:#6a8587;text-align:left;font:500 10px "IBM Plex Mono",monospace;cursor:pointer}.dossier-tab.active{color:#0a8175;border-left:2px solid #0f9f8f;padding-left:9px}.dossier-main{max-width:1040px;padding:48px 7vw;overflow:auto}.dossier-eyebrow,.dossier-label{color:#0a8175;font:600 9px "IBM Plex Mono",monospace;letter-spacing:.14em;text-transform:uppercase}.dossier-main h1{margin:10px 0 8px;font:600 39px/1 "Space Grotesk",sans-serif;letter-spacing:-.06em}.dossier-main>p{max-width:600px;margin:0;color:#668184;font-size:13px}.dossier-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:35px 0;background:rgba(31,95,91,.15)}.dossier-metrics>div{padding:15px;background:#f9fcfa}.dossier-metrics span{display:block;color:#789294;font:600 8px "IBM Plex Mono",monospace;letter-spacing:.1em}.dossier-metrics b{display:block;margin-top:7px;font:600 20px "IBM Plex Mono",monospace}.dossier-columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}.dossier-columns article,.method-grid article{padding:20px;border:1px solid rgba(34,89,87,.13);background:rgba(255,255,255,.58)}.dossier-columns h3,.method-grid h3{margin:9px 0;font:600 17px "Space Grotesk",sans-serif}.dossier-columns p,.method-grid p{color:#607b7d;font-size:12px;line-height:1.55}.dossier-columns li{margin:7px 0;color:#526f71;font-size:11px}.matrix-head,.matrix-row{display:grid;grid-template-columns:1fr 130px 80px;align-items:center;gap:15px}.matrix-head{margin-top:30px;padding:7px 10px;color:#70898b;font:600 8px "IBM Plex Mono",monospace;letter-spacing:.1em}.matrix-row{width:100%;padding:12px 10px;border:0;border-top:1px solid rgba(34,89,87,.13);background:transparent;color:#5d797b;text-align:left;cursor:pointer}.matrix-row:hover{background:rgba(15,159,143,.08)}.matrix-row span:first-child{display:grid;grid-template-columns:40px 1fr}.matrix-row span b{color:#0a8175;font:500 10px "IBM Plex Mono",monospace}.matrix-row small{grid-column:2;color:#789294;font:9px "IBM Plex Mono",monospace}.matrix-row strong{color:#d85d58;font:600 12px "IBM Plex Mono",monospace}.method-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:30px}.method-grid article span{color:#0a8175;font:600 9px "IBM Plex Mono",monospace}@keyframes bootDrift{to{transform:rotate(360deg)}}@keyframes bootLoad{to{width:100%}}@keyframes cursorFade{to{opacity:0;transform:scale(.2)}}@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@media(max-width:900px){#dossier-page{overflow:auto}.dossier-layout{grid-template-columns:1fr;height:auto}.dossier-rail{display:flex;gap:10px;align-items:center;padding:13px;border-right:0;border-bottom:1px solid rgba(34,89,87,.14)}.dossier-rail p{display:none}.dossier-tab{width:auto;border:0}.dossier-main{padding:28px 20px}.dossier-main h1{font-size:31px}.dossier-columns,.method-grid{grid-template-columns:1fr}.dossier-topbar{padding:0 13px;gap:8px}.dossier-topbar span{font-size:8px}.dossier-metrics{grid-template-columns:1fr}.matrix-head,.matrix-row{grid-template-columns:1fr 70px 50px;gap:6px}.cursor-trail{display:none}}
-  /* Fullscreen Map Styles */
-  #map-shell.fullscreen-active {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    max-width: 100vw !important;
-    z-index: 2100 !important;
-    border-radius: 0 !important;
-    margin: 0 !important;
-    border: none !important;
-    box-shadow: none !important;
-  }
-  #map-shell.fullscreen-active #map {
-    height: 100vh !important;
-  }
-  .map-tool.active-fullscreen {
-    background: #0f9f8f !important;
-    color: #ffffff !important;
-  }
-
-  /* Incident Timeline & Professional Time Controls */
-  .time-control-box {
-    background: rgba(15, 159, 143, 0.05);
-    border: 1px solid rgba(15, 159, 143, 0.16);
-    border-radius: 6px;
-    padding: 10px 11px;
-    margin-top: 10px;
-  }
-  .time-header-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 7px;
-  }
-  .active-time-pill {
-    font: 600 9px "IBM Plex Mono", monospace;
-    color: #0b8276;
-    background: rgba(15, 159, 143, 0.12);
-    padding: 2px 6px;
-    border-radius: 3px;
-  }
-
-  .datetime-input-wrapper {
-    position: relative;
-    width: 100%;
-    margin-bottom: 7px;
-  }
-  .datetime-input-wrapper .datetime-input {
-    width: 100%;
-    padding: 7px 9px;
-    font-size: 11px;
-    border-radius: 5px;
-    border: 1px solid rgba(34, 89, 87, 0.22);
-    background: #ffffff;
-    color: #173f40;
-    font-family: "IBM Plex Mono", monospace;
-  }
-  .time-scrubber-bar {
-    display: flex;
-    gap: 4px;
-    margin-top: 6px;
-  }
-  .scrub-btn {
-    flex: 1;
-    min-width: 0;
-    padding: 5px 2px;
-    border: 1px solid rgba(34, 89, 87, 0.18);
-    border-radius: 4px;
-    background: #ffffff;
-    color: #4b686a;
-    font: 600 8.5px "IBM Plex Mono", monospace;
-    cursor: pointer;
-    transition: all 0.15s;
-    text-align: center;
-  }
-  .scrub-btn:hover {
-    background: rgba(15, 159, 143, 0.12);
-    border-color: #0f9f8f;
-    color: #0a8175;
-  }
-  .scrub-btn-reset {
-    font-weight: 700;
-    color: #0f9f8f;
-    background: rgba(15, 159, 143, 0.08);
-  }
-  .scrub-btn.active {
-    background: #0f9f8f !important;
-    color: #ffffff !important;
-    border-color: #0f9f8f !important;
-  }
-  .refresh-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 8px;
-    padding-top: 6px;
-    border-top: 1px dashed rgba(34, 89, 87, 0.15);
-  }
-
-  .suspect-trail {
-    filter: drop-shadow(0 0 5px rgba(255, 82, 119, 0.8)) !important;
-  }
-  .suspect-pulse {
-    filter: drop-shadow(0 0 6px rgba(255, 82, 119, 0.95)) !important;
-  }
-
-  /* Floating Map Legend (Standard & Fullscreen) */
-  .map-floating-legend {
-    position: absolute;
-    bottom: 54px;
-    right: 18px;
-    z-index: 1005;
-    background: rgba(6, 17, 20, 0.88);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(45, 212, 191, 0.28);
-    border-radius: 7px;
-    padding: 9px 12px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-    width: 235px;
-    pointer-events: auto;
-    transition: all 0.2s ease;
-  }
-  .floating-legend-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 6px;
-    margin-bottom: 6px;
-    border-bottom: 1px solid rgba(45, 212, 191, 0.18);
-  }
-  .legend-title {
-    font: 700 8.5px "IBM Plex Mono", monospace;
-    letter-spacing: 0.14em;
-    color: #5eead4;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .legend-title i {
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #2dd4bf;
-    box-shadow: 0 0 6px #2dd4bf;
-  }
-  .legend-min-btn {
-    border: 0;
-    background: rgba(45, 212, 191, 0.12);
-    color: #5eead4;
-    font: 700 11px "IBM Plex Mono", monospace;
-    width: 18px;
-    height: 18px;
-    border-radius: 3px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-  .legend-min-btn:hover {
-    background: rgba(45, 212, 191, 0.28);
-  }
-  .map-floating-legend.is-collapsed {
-    width: auto;
-    padding: 5px 8px;
-  }
-  .map-floating-legend.is-collapsed .floating-legend-content {
-    display: none;
-  }
-  .map-floating-legend.is-collapsed .floating-legend-head {
-    margin-bottom: 0;
-    padding-bottom: 0;
-    border-bottom: 0;
-    gap: 8px;
-  }
-  .floating-legend-content {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .f-legend-row {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-  }
-  .f-swatch {
-    flex-shrink: 0;
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-    box-shadow: 0 0 6px currentColor;
-  }
-  .swatch-spill {
-    background: #a78bfa;
-    color: #a78bfa;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-  }
-  .swatch-origin {
-    background: #ffb84d;
-    color: #ffb84d;
-    border: 1px dashed #ffffff;
-  }
-  .swatch-suspect {
-    background: #ff5277;
-    color: #ff5277;
-    box-shadow: 0 0 8px #ff5277;
-  }
-  .swatch-fleet {
-    background: #38bdf8;
-    color: #38bdf8;
-  }
-  .swatch-dark {
-    background: #f5c76d;
-    color: #f5c76d;
-    border: 1px dashed #f5c76d;
-  }
-  .f-legend-text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.25;
-  }
-  .f-legend-text strong {
-    font: 600 10px "Space Grotesk", sans-serif;
-    color: #e6f4f1;
-  }
-  .f-legend-text small {
-    font: 400 8px "IBM Plex Mono", monospace;
-    color: #8da4a3;
-  }
-
-  /* Fullscreen specific floating legend positioning */
-  #map-shell.fullscreen-active .map-floating-legend {
-    bottom: 24px;
-    right: 24px;
-    z-index: 2200;
-  }
-
-  /* Land Rejection Popup & On-Map Warning */
-  .land-warning-marker {
-    background: transparent !important;
-    border: 0 !important;
-  }
-  .land-marker-pulse {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: rgba(239, 68, 68, 0.45);
-    border: 2px solid #ef4444;
-    animation: landPulse 1.4s infinite ease-out;
-  }
-  .land-marker-core {
-    position: absolute;
-    inset: 7px;
-    border-radius: 50%;
-    background: #ef4444;
-    color: #ffffff;
-    font: 700 12px "Space Grotesk", sans-serif;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 12px rgba(239, 68, 68, 0.9);
-  }
-  @keyframes landPulse {
-    0% { transform: scale(0.6); opacity: 1; }
-    100% { transform: scale(1.6); opacity: 0; }
-  }
-
-  .leaflet-popup.land-rejection-leaflet-popup .leaflet-popup-content-wrapper {
-    background: #0f171b !important;
-    border: 2px solid #ef4444 !important;
-    box-shadow: 0 16px 36px rgba(239, 68, 68, 0.4), 0 0 0 4px rgba(239, 68, 68, 0.15) !important;
-    border-radius: 8px !important;
-    padding: 0 !important;
-    overflow: hidden;
-  }
-  .leaflet-popup.land-rejection-leaflet-popup .leaflet-popup-tip {
-    background: #0f171b !important;
-    border: 2px solid #ef4444 !important;
-  }
-  .land-rejection-dialog {
-    padding: 13px 15px;
-    color: #f8fafc;
-    font-family: "Space Grotesk", sans-serif;
-  }
-  .land-dialog-header {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 5px;
-  }
-  .land-dialog-badge {
-    font: 700 8.5px "IBM Plex Mono", monospace;
-    letter-spacing: 0.12em;
-    background: rgba(239, 68, 68, 0.2);
-    border: 1px solid rgba(239, 68, 68, 0.5);
-    color: #fca5a5;
-    padding: 2px 7px;
-    border-radius: 3px;
-  }
-  .land-dialog-title {
-    margin: 0 0 4px;
-    font-size: 14.5px;
-    font-weight: 700;
-    color: #f87171;
-    letter-spacing: -0.02em;
-  }
-  .land-dialog-coords {
-    margin: 0 0 7px;
-    font: 500 9.5px "IBM Plex Mono", monospace;
-    color: #94a3b8;
-  }
-  .land-dialog-msg {
-    font-size: 10.5px;
-    line-height: 1.45;
-    color: #cbd5e1;
-    margin-bottom: 9px;
-  }
-  .land-dialog-action {
-    font-size: 10.5px;
-    color: #67e8f9;
-    background: rgba(6, 182, 212, 0.12);
-    border-left: 3px solid #06b6d4;
-    padding: 5px 8px;
-    border-radius: 0 4px 4px 0;
-    margin-bottom: 11px;
-  }
-  .land-dismiss-btn {
-    display: block;
-    width: 100%;
-    padding: 7px;
-    font: 600 10.5px "Space Grotesk", sans-serif;
-    color: #ffffff;
-    background: linear-gradient(135deg, #ef4444, #dc2626);
-    border: 0;
-    border-radius: 4px;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
-    transition: all 0.15s;
-    text-align: center;
-  }
-  .land-dismiss-btn:hover {
-    background: linear-gradient(135deg, #f87171, #ef4444);
-    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.45);
-  }
-
-  /* Toast Notification Banner */
-  .toast-container {
-    position: fixed;
-    top: 68px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 9999;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    pointer-events: none;
-  }
-  .toast-message {
-    pointer-events: auto;
-    background: #0b1518;
-    color: #ffffff;
-    border: 1px solid rgba(45, 212, 191, 0.35);
-    padding: 9px 16px;
-    border-radius: 6px;
-    font: 600 11px "Space Grotesk", sans-serif;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    animation: toastIn 0.25s ease-out;
-  }
-  .toast-danger {
-    border-color: #ef4444;
-    background: #18090a;
-    color: #fca5a5;
-    box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3);
-  }
-  @keyframes toastIn {
-    from { opacity: 0; transform: translateY(-12px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  /* Company / Fleet Badges */
-  .company-tag {
-    display: inline-block;
-    font: 600 8.5px "IBM Plex Mono", monospace;
-    letter-spacing: 0.06em;
-    padding: 2px 6px;
-    border-radius: 3px;
-    text-transform: uppercase;
-    margin-left: 6px;
-    vertical-align: middle;
-  }
-
-  /* Method Notes Timeline (Replaces clunky boxed articles) */
-  .method-timeline {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 22px;
-    margin-top: 28px;
-    padding-left: 22px;
-    border-left: 2px solid rgba(15, 159, 143, 0.25);
-  }
-  .method-step {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .method-marker {
-    position: absolute;
-    left: -33px;
-    top: 0px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: #0f9f8f;
-    color: #ffffff;
-    font: 700 9px "IBM Plex Mono", monospace;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 0 4px rgba(15, 159, 143, 0.16);
-  }
-  .method-head {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .method-head h4 {
-    margin: 0;
-    font: 600 16px "Space Grotesk", sans-serif;
-    color: #183435;
-  }
-  .method-tag {
-    font: 600 8px "IBM Plex Mono", monospace;
-    letter-spacing: 0.1em;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: rgba(15, 159, 143, 0.12);
-    color: #0b8175;
-    text-transform: uppercase;
-  }
-  .method-step p {
-    margin: 0;
-    color: #557274;
-    font-size: 12px;
-    line-height: 1.6;
-    max-width: 720px;
-  }
-  .method-step p strong {
-    color: #173f40;
-  }
-
-  /* Red On-Map Land Rejection Popup & Pulse Marker */
-  .land-alert-pulse {
-    animation: alertPulse 1.2s infinite;
-  }
-  @keyframes alertPulse {
-    0% { filter: drop-shadow(0 0 0 rgba(248, 113, 113, 0.9)); }
-    70% { filter: drop-shadow(0 0 16px rgba(248, 113, 113, 0)); }
-    100% { filter: drop-shadow(0 0 0 rgba(248, 113, 113, 0)); }
-  }
-  .rejection-leaflet-popup .leaflet-popup-content-wrapper {
-    background: rgba(26, 12, 16, 0.96) !important;
-    border: 1px solid #f87171 !important;
-    border-radius: 8px !important;
-    box-shadow: 0 12px 30px rgba(248, 113, 113, 0.4) !important;
-    color: #fee2e2 !important;
-    padding: 4px !important;
-  }
-  .rejection-leaflet-popup .leaflet-popup-tip {
-    background: rgba(26, 12, 16, 0.96) !important;
-    border: 1px solid #f87171 !important;
-  }
-  .land-rejection-popup {
-    padding: 7px 9px;
-    min-width: 200px;
-  }
-  .popup-alert-header {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #f87171;
-    font: 700 12.5px "Space Grotesk", sans-serif;
-    margin-bottom: 5px;
-  }
-  .land-rejection-popup p {
-    margin: 0 0 7px;
-    font-size: 11px;
-    line-height: 1.4;
-    color: #fca5a5;
-  }
-  .popup-coord {
-    font: 600 9px "IBM Plex Mono", monospace;
-    color: #fca5a5;
-    background: rgba(248, 113, 113, 0.2);
-    border: 1px solid rgba(248, 113, 113, 0.3);
-    padding: 2px 6px;
-    border-radius: 3px;
-    display: inline-block;
-  }
 </style>
 </head>
 <body>
@@ -761,7 +255,6 @@
   <div class="header-context"><span class="context-dot"></span><span>LIVE FEED · <time id="feed-clock">--:-- UTC</time></span><span class="header-divider"></span> SAR / AIS / DRIFT</div>
 </div>
 <div id="app">
-  <div class="toast-container" id="toast-container"></div>
   <div id="map-shell">
     <div id="map"></div>
     <div class="map-hud">
@@ -772,64 +265,15 @@
       <button class="map-tool active" id="btn-toggle-coverage" type="button">📡 AIS Attempt Zones</button>
       <button class="map-tool" id="btn-fit-map" type="button">Fit incident</button>
       <button class="map-tool" id="btn-reset-map" type="button">Reset view</button>
-      <button class="map-tool" id="btn-fullscreen-map" type="button" title="Toggle Fullscreen Map">⛶ Fullscreen</button>
+    </div>
+    <div class="map-title-card">
+      <span class="map-kicker">Scenario · Active</span>
+      <strong>Spill source review</strong>
+      <span>Detection · drift · vessel trace</span>
     </div>
     <div class="map-graphic" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
     <div class="compass-rose" aria-hidden="true"><b>N</b><i></i><span></span></div>
     <div class="coordinate-readout"><span>CURSOR</span><b id="map-coordinates">--.----°, --.----°</b></div>
-    
-    <!-- Floating On-Map Legend (Visible in Normal & Fullscreen Mode) -->
-    <div class="map-floating-legend" id="map-floating-legend" aria-label="Incident Map Legend">
-      <div class="floating-legend-head">
-        <span class="legend-title"><i></i>MAP LEGEND</span>
-        <button type="button" id="btn-toggle-legend" class="legend-min-btn" title="Toggle Legend Display">−</button>
-      </div>
-      <div class="floating-legend-content" id="floating-legend-content">
-        <div class="f-legend-row">
-          <span class="f-swatch swatch-spill"></span>
-          <div class="f-legend-text">
-            <strong>Detected Oil Spill</strong>
-            <small>SAR wave-dampened slick extent</small>
-          </div>
-        </div>
-        <div class="f-legend-row">
-          <span class="f-swatch swatch-origin"></span>
-          <div class="f-legend-text">
-            <strong>Estimated Origin</strong>
-            <small>Wind & current drift backtrack</small>
-          </div>
-        </div>
-        <div class="f-legend-row">
-          <span class="f-swatch swatch-suspect"></span>
-          <div class="f-legend-text">
-            <strong>#1 Top Candidate</strong>
-            <small>Highest correlation score trace</small>
-          </div>
-        </div>
-        <div class="f-legend-row">
-          <span class="f-swatch swatch-fleet"></span>
-          <div class="f-legend-text">
-            <strong>Company Vessel Tracks</strong>
-            <small>Maersk, MSC, Evergreen, etc.</small>
-          </div>
-        </div>
-        <div class="f-legend-row">
-          <span class="f-swatch swatch-dark"></span>
-          <div class="f-legend-text">
-            <strong>AIS Transponder Gap</strong>
-            <small>Vessel went dark / blackout</small>
-          </div>
-        </div>
-        <div class="f-legend-row">
-          <span class="f-swatch" style="border:1.5px dashed #2dd4bf; background:rgba(45,212,191,0.25); border-radius:2px;"></span>
-          <div class="f-legend-text">
-            <strong>AIS Attempt Zone</strong>
-            <small>Live fetch tried here; falls back to a simulated corridor if none responds</small>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <div class="map-status">
       <span><i class="status-dot"></i><strong id="map-status-title">Preparing investigation view</strong></span>
       <span id="map-status-detail">Loading scene layers</span>
@@ -843,6 +287,11 @@
       <p>Trace the likely origin from the detected slick and vessel movement history.</p>
       <div class="signal-strip" aria-label="Analysis sources">
         <span><i></i>SAR detection</span><span><i></i>AIS tracks</span><span><i></i>Drift model</span>
+      </div>
+      <div class="dashboard-stats" aria-label="Investigation summary">
+        <div class="stat"><i class="stat-ring candidates-ring"></i><span class="stat-label">Candidates</span><span class="stat-value" id="stat-candidates">—</span></div>
+        <div class="stat"><i class="stat-ring score-ring"></i><span class="stat-label">Top score</span><span class="stat-value" id="stat-score">—</span></div>
+        <div class="stat"><i class="stat-ring state-ring"></i><span class="stat-label">Scene state</span><span class="stat-value" id="stat-state">Loading</span></div>
       </div>
       <div class="sidebar-nav" aria-label="Sidebar views">
         <button class="side-nav active" type="button" data-side-view="overview">Overview</button>
@@ -860,25 +309,13 @@
         </div>
       </div>
 
-      <!-- Incident Time Controller -->
-      <div class="control-group time-control-box">
-        <div class="time-header-row">
-          <div class="control-label">Incident Timeline (UTC)</div>
-          <span id="active-time-pill" class="active-time-pill">--:-- UTC</span>
-        </div>
-        <div class="datetime-input-wrapper">
-          <input type="datetime-local" id="datetime-picker" class="datetime-input" title="Select incident date and time" />
-        </div>
-        <div class="time-scrubber-bar" aria-label="Time offsets">
-          <button type="button" class="scrub-btn" data-hours="-24" title="Jump back 24 hours">−24h</button>
-          <button type="button" class="scrub-btn" data-hours="-6" title="Jump back 6 hours">−6h</button>
-          <button type="button" class="scrub-btn scrub-btn-reset active" data-hours="0" title="Reset to detection baseline">Baseline</button>
-          <button type="button" class="scrub-btn" data-hours="6" title="Jump forward 6 hours">+6h</button>
-          <button type="button" class="scrub-btn" data-hours="24" title="Jump forward 24 hours">+24h</button>
-        </div>
+      <div class="control-group">
+        <div class="control-label">Incident Date & Time (UTC)</div>
+        <input type="datetime-local" id="datetime-picker" class="datetime-input" />
+        <div id="week-nav" class="week-nav" aria-label="Seven day incident window"></div>
         <div class="refresh-row">
           <span id="freshness" class="freshness">Awaiting scene data</span>
-          <button id="btn-refresh" class="refresh-btn" type="button">↻ Replay scenario</button>
+          <button id="btn-refresh" class="refresh-btn" type="button">↻ Reload scenario</button>
         </div>
       </div>
 
@@ -900,6 +337,16 @@
       <div id="activity-feed" class="activity-feed"><div><i></i><span>System</span><p>Waiting for scene data</p></div></div>
     </div>
 
+    <div class="section is-collapsed">
+      <h2>Map Legend</h2>
+      <div class="legend">
+        <div class="row"><span class="swatch" style="background:#a78bfa;"></span> Detected spill extent</div>
+        <div class="row"><span class="swatch" style="background:#ffb84d; border:1px dashed #ffb84d;"></span> Drift-corrected estimated origin</div>
+        <div class="row"><span class="swatch" style="background:#4da3ff;"></span> Vessel track (color = score)</div>
+        <div class="row"><span class="swatch" style="background:#f5c76d; border:1px dashed #f5c76d;"></span> AIS transponder gap (vessel dark)</div>
+        <div class="row"><span class="swatch" style="border:1.5px dashed #2dd4bf; background:rgba(45,212,191,0.25);"></span> AIS Attempt Zone -- live fetch tried here, falls back to simulated corridor</div>
+      </div>
+    </div>
 
     <div class="section" style="border-bottom:none; padding-bottom:0;">
       <h2>Ranked Candidate Vessels</h2>
@@ -1151,100 +598,6 @@ document.getElementById("btn-reset-map").addEventListener("click", () => {
   map.setView(defaultMapView.center, defaultMapView.zoom);
 });
 
-// 1. Fullscreen Map Toggle
-const btnFullscreen = document.getElementById("btn-fullscreen-map");
-function toggleFullscreenMap() {
-  const mapShell = document.getElementById("map-shell");
-  const isFullscreen = mapShell.classList.contains("fullscreen-active") || !!document.fullscreenElement;
-  
-  if (!isFullscreen) {
-    mapShell.classList.add("fullscreen-active");
-    btnFullscreen.classList.add("active-fullscreen");
-    btnFullscreen.textContent = "✕ Exit Fullscreen";
-    if (mapShell.requestFullscreen && !document.fullscreenElement) {
-      mapShell.requestFullscreen().catch(() => {});
-    }
-  } else {
-    mapShell.classList.remove("fullscreen-active");
-    btnFullscreen.classList.remove("active-fullscreen");
-    btnFullscreen.textContent = "⛶ Fullscreen";
-    if (document.fullscreenElement && document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
-    }
-  }
-  setTimeout(() => {
-    map.invalidateSize();
-  }, 180);
-}
-
-if (btnFullscreen) {
-  btnFullscreen.addEventListener("click", toggleFullscreenMap);
-}
-
-document.addEventListener("fullscreenchange", () => {
-  const mapShell = document.getElementById("map-shell");
-  if (!document.fullscreenElement) {
-    mapShell.classList.remove("fullscreen-active");
-    if (btnFullscreen) {
-      btnFullscreen.classList.remove("active-fullscreen");
-      btnFullscreen.textContent = "⛶ Fullscreen";
-    }
-    setTimeout(() => map.invalidateSize(), 180);
-  }
-});
-
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    const mapShell = document.getElementById("map-shell");
-    if (mapShell.classList.contains("fullscreen-active")) {
-      toggleFullscreenMap();
-    }
-  }
-});
-
-// 2. Company / Operator Colors & Identification
-const COMPANY_PALETTE = [
-  "#38bdf8", // Sky blue
-  "#a78bfa", // Purple / Violet
-  "#34d399", // Emerald green
-  "#fb923c", // Amber / Coral
-  "#f472b6", // Rose pink
-  "#2dd4bf", // Bright teal
-  "#facc15", // Warm yellow
-  "#818cf8", // Royal indigo
-  "#4ade80", // Lime green
-  "#e879f9", // Magenta
-  "#38d9a9", // Seafoam
-  "#60a5fa", // Cornflower blue
-];
-
-function getVesselCompany(name, mmsi) {
-  if (!name) return `Fleet-${(mmsi || "").slice(0, 3) || "Unknown"}`;
-  const clean = name.trim().toUpperCase()
-    .replace(/^(MV|MT|SS|FV|TB|RV|SV|LPG|LNG|CONTAINER|TANKER|CARGO)\s+/, "");
-  const parts = clean.split(/\s+/);
-  if (parts.length > 0 && parts[0].length >= 3 && !parts[0].startsWith("VESSEL")) {
-    return parts[0];
-  }
-  if (clean.includes("COASTAL")) return "COASTAL";
-  if (clean.includes("KAVERI")) return "KAVERI";
-  if (clean.includes("MAHARASHTRA")) return "MAHARASHTRA";
-  if (clean.includes("DESH")) return "DESH";
-  const mid = (mmsi || "").slice(0, 3);
-  return `Fleet MID-${mid || "AIS"}`;
-}
-
-function getCompanyColor(company) {
-  let hash = 0;
-  for (let i = 0; i < company.length; i++) {
-    hash = (hash * 31 + company.charCodeAt(i)) & 0xffffffff;
-  }
-  const index = Math.abs(hash) % COMPANY_PALETTE.length;
-  return COMPANY_PALETTE[index];
-}
-
-
-
 let selectedMmsi = null;
 let trackLayers = {};
 let mapLayers = [];
@@ -1261,7 +614,7 @@ const DATASET_NOTES = {
   synthetic: "Fully synthetic scenario: a planted ground-truth vessel, not real-world data. Pick a time to replay the reconstruction window.",
   real: "Real AIS traffic off Ushant/Brittany, France (Mar 2017) + a real Sentinel-1 SAR scene from Copernicus. One flagged vessel here is a scheduled ferry on its normal route, not a real dark-vessel event -- a disclosed false positive, not a bug.",
   indian: "NOT real Indian AIS data -- a scripted demo (like the synthetic scenario) off the Mumbai coast, using a real-format Indian MMSI prefix so the ingest layer's Indian-flag handling has something to exercise.",
-  live: "Attempts a live AIS fetch (VesselAPI, then Global Fishing Watch) for wherever you click; ERA5 wind and ocean currents are always genuinely live. If no live feed responds, vessel tracks shown are a locally-simulated shipping corridor, not real ships -- check the Pipeline Status badge below for exactly what ran.",
+  live: "Attempts a live Global Fishing Watch AIS fetch for wherever you click; ERA5 wind is always genuinely live. No live AIS feed is reachable from this environment, so vessel tracks shown are locally-simulated shipping-corridor traffic, not real ships -- check the Pipeline Status badge below for exactly what ran.",
 };
 
 function fmtTime(iso) {
@@ -1296,136 +649,28 @@ function datasetLabel(dataset) {
   return { synthetic: "Synthetic demo", real: "Real AIS · Europe", indian: "Indian EEZ" }[dataset] || dataset;
 }
 
-let baselineDateTime = null;
-let landAlertMarker = null;
-
-function showToastNotification(message, type = "info") {
-  const container = document.getElementById("toast-container");
-  if (!container) return;
-  const toast = document.createElement("div");
-  toast.className = `toast-message ${type === "danger" ? "toast-danger" : ""}`;
-  toast.innerHTML = `<span>${type === "danger" ? "⚠️" : "ℹ️"}</span><span>${message}</span>`;
-  container.appendChild(toast);
-  setTimeout(() => {
-    toast.style.opacity = "0";
-    toast.style.transform = "translateY(-10px)";
-    setTimeout(() => toast.remove(), 350);
-  }, 4500);
-}
-
-function dismissLandAlert() {
-  if (landAlertMarker) {
-    map.removeLayer(landAlertMarker);
-    landAlertMarker = null;
-  }
-  map.closePopup();
-  const customBtn = document.getElementById("btn-custom-spill");
-  if (customBtn && !customSpillMode) {
-    customBtn.click();
-  }
-}
-
-function showLandRejectionPopup(lat, lon, errorMsg) {
-  if (lat === null || lon === null) return;
-  
-  if (landAlertMarker) {
-    map.removeLayer(landAlertMarker);
-    landAlertMarker = null;
-  }
-
-  const redIcon = L.divIcon({
-    className: "land-warning-marker",
-    html: `<div class="land-marker-pulse"></div><div class="land-marker-core">✕</div>`,
-    iconSize: [38, 38],
-    iconAnchor: [19, 19]
-  });
-  landAlertMarker = L.marker([lat, lon], { icon: redIcon, zIndexOffset: 3000 }).addTo(map);
-  mapLayers.push(landAlertMarker);
-
-  const content = `
-    <div class="land-rejection-dialog">
-      <div class="land-dialog-header">
-        <span class="land-dialog-badge">⚠️ LAND DETECTED</span>
-      </div>
-      <div class="land-dialog-title">Mark on Water, This is Land!</div>
-      <p class="land-dialog-coords">Selected: <b>${lat.toFixed(4)}°, ${lon.toFixed(4)}°</b></p>
-      <div class="land-dialog-msg">
-        ${errorMsg || "Selected point is on continental landmass. Spill drift modeling and vessel tracking are only valid in ocean and marine waters."}
-      </div>
-      <div class="land-dialog-action">
-        ⚓ <strong>Please click on ocean/sea water</strong> to set a valid spill point.
-      </div>
-      <button type="button" class="land-dismiss-btn" onclick="dismissLandAlert()">Select ocean water on map →</button>
-    </div>
-  `;
-
-  const popup = L.popup({
-    className: "land-rejection-leaflet-popup",
-    closeButton: true,
-    autoClose: false,
-    closeOnClick: false,
-    offset: [0, -18],
-    maxWidth: 320
-  })
-  .setLatLng([lat, lon])
-  .setContent(content)
-  .openOn(map);
-
-  map.setView([lat, lon], Math.max(map.getZoom(), 8), { animate: true });
-  mapLayers.push(popup);
-  showToastNotification("⚠️ Land Detected: Mark on water! Spill tracking only works in ocean water.", "danger");
-}
-
-function updateTimeDisplay(isoDate, offsetHours = null) {
-  if (!isoDate) return;
-  const targetDate = new Date(isoDate);
-  const pillEl = document.getElementById("active-time-pill");
-  const dtPicker = document.getElementById("datetime-picker");
-
-  if (pillEl) {
-    pillEl.textContent = fmtTime(isoDate);
-  }
-  if (dtPicker) {
-    const year = targetDate.getUTCFullYear();
-    const month = String(targetDate.getUTCMonth() + 1).padStart(2, "0");
-    const day = String(targetDate.getUTCDate()).padStart(2, "0");
-    const hours = String(targetDate.getUTCHours()).padStart(2, "0");
-    const mins = String(targetDate.getUTCMinutes()).padStart(2, "0");
-    dtPicker.value = `${year}-${month}-${day}T${hours}:${mins}`;
-  }
-
-  let h = offsetHours;
-  if (h === null && baselineDateTime) {
-    const diffMs = targetDate.getTime() - new Date(baselineDateTime).getTime();
-    h = Math.round(diffMs / 3600000);
-  }
-  if (h === null) h = 0;
-
-  document.querySelectorAll(".scrub-btn").forEach(b => {
-    const btnH = parseInt(b.dataset.hours, 10);
-    b.classList.toggle("active", btnH === h);
-  });
-}
-
-const updateChronometerDisplay = updateTimeDisplay;
-
-function setTimeFromOffset(hours, triggerFetch = true) {
-  if (!baselineDateTime) {
-    const dtPicker = document.getElementById("datetime-picker");
-    if (dtPicker && dtPicker.value) baselineDateTime = new Date(dtPicker.value).toISOString();
-    else baselineDateTime = new Date().toISOString();
-  }
-
-  const baseMs = new Date(baselineDateTime).getTime();
-  const targetMs = baseMs + hours * 3600 * 1000;
-  const targetDate = new Date(targetMs);
-  const isoStr = targetDate.toISOString();
-
-  currentDateTime = isoStr;
-  updateTimeDisplay(isoStr, hours);
-
-  if (triggerFetch) {
-    loadDataset(currentDataset, currentLat, currentLon, isoStr);
+function renderWeekNav(anchorIso) {
+  if (!anchorIso) return;
+  const anchor = new Date(anchorIso);
+  if (Number.isNaN(anchor.getTime())) return;
+  weekAnchorDate = anchor;
+  const nav = document.getElementById("week-nav");
+  nav.innerHTML = "";
+  for (let offset = -3; offset <= 3; offset += 1) {
+    const day = new Date(anchor);
+    day.setUTCDate(anchor.getUTCDate() + offset);
+    const dateKey = day.toISOString().slice(0, 10);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `day-btn${dateKey === anchor.toISOString().slice(0, 10) ? " active" : ""}`;
+    button.innerHTML = `<span>${day.toLocaleDateString("en", { weekday: "short", timeZone: "UTC" })}</span>${day.getUTCDate()}`;
+    button.title = `Load ${dateKey} UTC`;
+    button.addEventListener("click", () => {
+      const selectedValue = document.getElementById("datetime-picker").value;
+      const selectedHour = selectedValue ? selectedValue.slice(11, 16) : "12:00";
+      loadDataset(currentDataset, currentLat, currentLon, `${dateKey}T${selectedHour}:00.000Z`);
+    });
+    nav.appendChild(button);
   }
 }
 
@@ -1454,6 +699,7 @@ async function loadDataset(dataset, lat = null, lon = null, datetimeUtc = null) 
   document.getElementById("loading").textContent = "Preparing investigation layers…";
   document.getElementById("map-status-title").textContent = "Refreshing investigation view";
   document.getElementById("map-status-detail").textContent = "Requesting scenario data";
+  document.getElementById("stat-state").textContent = "Loading";
   clearMap();
 
   let query = `dataset=${dataset}&_refresh=${Date.now()}`;
@@ -1470,57 +716,29 @@ async function loadDataset(dataset, lat = null, lon = null, datetimeUtc = null) 
     currentPipelineData = { spillRes, vesselsRes, candidatesRes };
     document.getElementById("loading").style.display = "none";
     
-    // Check for land rejection
-    if (spillRes.error || spillRes.is_land) {
+    if (spillRes.error) {
       document.getElementById("dataset-note").innerHTML = `<span style="color:var(--danger); font-weight:700;">⚠️ ${spillRes.error}</span>`;
-      document.getElementById("map-status-title").textContent = "Location Rejected (Land)";
-      document.getElementById("map-status-detail").textContent = "Mark on ocean/sea water";
-      
-      if (lat !== null && lon !== null) {
-        showLandRejectionPopup(lat, lon, spillRes.error);
-      }
-
-      const summaryEl = document.getElementById("spill-summary");
-      if (summaryEl) {
-        summaryEl.innerHTML = `
-          <h2>Detected Spill</h2>
-          <div class="kv"><span style="color:var(--danger); font-weight:700;">Status</span><span style="color:var(--danger); font-weight:700;">Land Selected</span></div>
-          <div class="kv"><span>Coordinates</span><span>${lat.toFixed(4)}°, ${lon.toFixed(4)}°</span></div>
-          <div style="margin:8px 0; padding:8px; background:rgba(239,68,68,0.1); border-left:3px solid #ef4444; border-radius:3px; color:#fca5a5; font-size:10.5px;">
-            ⚠️ <strong>Mark on water, this is land!</strong> Backtracking and vessel attribution only apply to ocean and marine waters.
-          </div>
-          <button class="inline-detail-btn" type="button" onclick="dismissLandAlert()">Select ocean coordinate on map →</button>
-        `;
-      }
-
-      const candEl = document.getElementById("candidates");
-      if (candEl) {
-        candEl.innerHTML = `
-          <div style="padding:14px; text-align:center; color:#f87171; font-size:11px; background:rgba(239,68,68,0.08); border-radius:6px; margin:8px 6px; border:1px dashed rgba(239,68,68,0.35);">
-            No maritime candidates on continental land.<br>
-            <span style="font-size:10px; color:var(--muted); display:block; margin-top:4px;">Please click on ocean/sea water to trace shipping corridors.</span>
-          </div>
-        `;
-      }
-      return;
+    } else {
+      document.getElementById("dataset-note").textContent = DATASET_NOTES[dataset];
     }
-
-    document.getElementById("dataset-note").textContent = DATASET_NOTES[dataset];
 
     // Always reflect the active incident time after a replay or a custom map point.
     const returnedTime = spillRes.spill?.acquisition_time_utc;
-    if (returnedTime && !baselineDateTime) {
-      baselineDateTime = returnedTime;
-    }
-    const activeDate = datetimeUtc || returnedTime;
-    updateChronometerDisplay(activeDate);
+    if (returnedTime) document.getElementById("datetime-picker").value = returnedTime.slice(0, 16);
 
+    const activeDate = datetimeUtc || spillRes.spill?.acquisition_time_utc;
+    renderWeekNav(activeDate);
     document.getElementById("hud-time").textContent = fmtTime(activeDate).replace(" UTC", "");
     lastLoadedAt = new Date();
     document.getElementById("freshness").textContent = `Updated ${lastLoadedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-    document.getElementById("map-status-title").textContent = "Investigation view ready";
-    document.getElementById("map-status-detail").textContent = `${candidatesRes.total_candidates || 0} vessel candidates assessed`;
-    
+    document.getElementById("map-status-title").textContent = spillRes.error ? "Location rejected" : "Investigation view ready";
+    document.getElementById("map-status-detail").textContent = spillRes.error ? "Pick an ocean/sea location" : `${candidatesRes.total_candidates || 0} vessel candidates assessed`;
+    document.getElementById("stat-candidates").textContent = candidatesRes.total_candidates || 0;
+    document.getElementById("stat-score").textContent = candidatesRes.ranked?.length ? candidatesRes.ranked[0].score.toFixed(2) : "—";
+    document.getElementById("stat-state").textContent = "Ready";
+    document.querySelector(".candidates-ring").style.setProperty("--ring", Math.min(100, (candidatesRes.total_candidates || 0) * 4));
+    document.querySelector(".score-ring").style.setProperty("--ring", Math.round((candidatesRes.ranked?.[0]?.score || 0) * 100));
+    document.querySelector(".state-ring").style.setProperty("--ring", 100);
     renderActivity(spillRes, candidatesRes);
     if (window.location.hash.startsWith("#casefile")) showCasefile();
 
@@ -1531,6 +749,8 @@ async function loadDataset(dataset, lat = null, lon = null, datetimeUtc = null) 
     document.getElementById("loading").textContent = "Failed to load pipeline results: " + err;
     document.getElementById("map-status-title").textContent = "Scenario unavailable";
     document.getElementById("map-status-detail").textContent = "Check the service connection and reload";
+    document.getElementById("stat-state").textContent = "Offline";
+    document.querySelector(".state-ring").style.setProperty("--ring", 8);
   } finally {
     document.querySelectorAll(".toggle-btn").forEach(b => b.disabled = false);
     map.getContainer().classList.remove("layer-refresh");
@@ -1583,45 +803,14 @@ function renderCasefile(tab) {
   if (tab === "vessels") {
     document.getElementById("dossier-title").textContent = "Vessel matrix";
     document.getElementById("dossier-subtitle").textContent = `${candidatesRes.total_candidates} traces assessed in the current scenario.`;
-    content.innerHTML = `<div class="matrix-head"><span>Rank / vessel</span><span>Signal</span><span>Score</span></div>${candidatesRes.ranked.map(c => {
-      const comp = getVesselCompany(c.name, c.mmsi);
-      const compCol = getCompanyColor(comp);
-      return `<button class="matrix-row" data-mmsi="${c.mmsi}"><span><b>#${c.rank}</b>${c.name} <span class="company-tag" style="background:${compCol}22; color:${compCol}; border:1px solid ${compCol}55; margin-left:4px;">${comp}</span><small>${c.mmsi}</small></span><span>${c.features.is_dark ? "AIS dark" : "AIS present"}</span><strong>${c.score.toFixed(3)}</strong></button>`;
-    }).join("")}`;
+    content.innerHTML = `<div class="matrix-head"><span>Rank / vessel</span><span>Signal</span><span>Score</span></div>${candidatesRes.ranked.map(c => `<button class="matrix-row" data-mmsi="${c.mmsi}"><span><b>#${c.rank}</b>${c.name}<small>${c.mmsi}</small></span><span>${c.features.is_dark ? "AIS dark" : "AIS present"}</span><strong>${c.score.toFixed(3)}</strong></button>`).join("")}`;
     content.querySelectorAll(".matrix-row").forEach(row => row.addEventListener("click", () => { activeDossierMmsi = row.dataset.mmsi; renderCasefile("incident"); }));
     return;
   }
   if (tab === "method") {
-    document.getElementById("dossier-title").textContent = "Reconstruction Methodology";
-    document.getElementById("dossier-subtitle").textContent = "Inputs, hydrodynamic models, and algorithmic steps used for candidate screening.";
-    content.innerHTML = `
-      <div class="method-timeline">
-        <div class="method-step">
-          <div class="method-marker">1</div>
-          <div class="method-head">
-            <h4>Synthetic Aperture Radar (SAR) Spill Detection</h4>
-            <span class="method-tag">Step 1 · Satellite Observation</span>
-          </div>
-          <p><strong>Detected Slick Extent:</strong> ${spill.area_km2} km² via ${spill.method || "Adaptive local contrast segmentation"}. Sentinel-1 C-band radar identifies slicks through surface capillary wave damping. Local spatial-contrast filtering isolates genuine dampening anomalies while rejecting calm sea and boundary margins.</p>
-        </div>
-        <div class="method-step">
-          <div class="method-marker">2</div>
-          <div class="method-head">
-            <h4>Met-Ocean Hydrodynamic Backtracking</h4>
-            <span class="method-tag">Step 2 · Drift Physics</span>
-          </div>
-          <p><strong>Calculated Drift:</strong> ${origin.estimated_drift_km} km over a ${origin.assumed_hours_since_release}h model window. Reverse trajectory integrates atmospheric windage forcing (${origin.assumed_wind_speed_kmh} km/h from ${origin.assumed_wind_from_deg}°, source: ${origin.wind_source || "ERA5"}) with 3.2% leeway + 28° Coriolis deflection, coupled with hydrodynamic surface currents (${origin.assumed_current_speed_kmh != null ? `${origin.assumed_current_speed_kmh} km/h towards ${origin.assumed_current_to_deg}°` : "Copernicus Marine model"}).</p>
-        </div>
-        <div class="method-step">
-          <div class="method-marker">3</div>
-          <div class="method-head">
-            <h4>Vessel AIS Trajectory Correlation & Dark Screening</h4>
-            <span class="method-tag">Step 3 · Attribution</span>
-          </div>
-          <p><strong>Fleet Screening:</strong> Spatiotemporal intersection of AIS vessel pings against the calculated origin polygon and release timestamp. Candidates are scored based on closest approach distance, velocity and heading consistency, and flagged for intentional AIS transponder disablement ("dark vessel" gap events).</p>
-        </div>
-      </div>
-    `;
+    document.getElementById("dossier-title").textContent = "Method notes";
+    document.getElementById("dossier-subtitle").textContent = "Inputs and assumptions used for the current reconstruction.";
+    content.innerHTML = `<div class="method-grid"><article><span>01 / DETECT</span><h3>SAR spill extent</h3><p>${spill.method || "Scene segmentation"}; ${spill.area_km2} km² detected extent.</p></article><article><span>02 / BACKTRACK</span><h3>Met-ocean drift</h3><p>${origin.assumed_hours_since_release}h model window. Wind source: ${origin.wind_source || "ERA5"}.</p></article><article><span>03 / CORRELATE</span><h3>AIS vessel traces</h3><p>Tracks are ranked against origin proximity, timing, and transponder continuity.</p></article></div>`;
     return;
   }
   document.getElementById("dossier-title").textContent = candidate ? candidate.name : "Incident record";
@@ -1659,52 +848,21 @@ document.querySelectorAll(".toggle-btn").forEach(btn => {
       currentLat = null;
       currentLon = null;
       currentDateTime = null;
-      baselineDateTime = null;
-      if (landAlertMarker) {
-        map.removeLayer(landAlertMarker);
-        landAlertMarker = null;
-      }
-      map.closePopup();
       loadDataset(btn.dataset.dataset);
     }
   });
 });
 
-// Preset Quick Scrub Buttons
-document.querySelectorAll(".scrub-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const hours = parseInt(btn.dataset.hours, 10) || 0;
-    setTimeFromOffset(hours, true);
-  });
-});
-
-// Replay Scenario Button
-const refreshBtn = document.getElementById("btn-refresh");
-if (refreshBtn) {
-  refreshBtn.addEventListener("click", () => {
-    loadDataset(currentDataset, currentLat, currentLon, currentDateTime);
-  });
-}
-
-// Floating Map Legend Minimizer Toggle
-const legendToggleBtn = document.getElementById("btn-toggle-legend");
-const floatingLegend = document.getElementById("map-floating-legend");
-if (legendToggleBtn && floatingLegend) {
-  legendToggleBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const isCollapsed = floatingLegend.classList.toggle("is-collapsed");
-    legendToggleBtn.textContent = isCollapsed ? "+" : "−";
-    legendToggleBtn.title = isCollapsed ? "Expand Map Legend" : "Minimize Map Legend";
-  });
-}
-
 document.getElementById("datetime-picker").addEventListener("change", (e) => {
   if (e.target.value) {
     const dt = new Date(e.target.value).toISOString();
-    currentDateTime = dt;
-    updateChronometerDisplay(dt);
     loadDataset(currentDataset, currentLat, currentLon, dt);
   }
+});
+
+document.getElementById("btn-refresh").addEventListener("click", () => {
+  const dtVal = document.getElementById("datetime-picker").value;
+  loadDataset(currentDataset, currentLat, currentLon, dtVal ? new Date(dtVal).toISOString() : null);
 });
 
 const customBtn = document.getElementById("btn-custom-spill");
@@ -1815,36 +973,12 @@ function renderVessels(tracks, candidates) {
 
   Object.entries(tracks).forEach(([mmsi, v]) => {
     const cand = scoreByMmsi[mmsi];
-    const company = getVesselCompany(v.name, mmsi);
-    const compColor = getCompanyColor(company);
-    const isTopSuspect = cand && cand.rank === 1;
-    const color = isTopSuspect ? "#ff5277" : compColor;
+    const color = cand ? scoreColor(cand.score) : "#4da3ff";
     const latlngs = v.pings.map(p => [p.lat, p.lon]);
 
-    const line = L.polyline(latlngs, {
-      color,
-      weight: isTopSuspect ? 4 : 3,
-      opacity: 0.92,
-      dashArray: isTopSuspect ? null : "8 5",
-      className: isTopSuspect ? "vessel-trail suspect-trail" : "vessel-trail"
-    }).addTo(map);
-
-    line.bindPopup(`
-      <div style="font-family:'Space Grotesk', sans-serif; min-width: 170px;">
-        <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap;">
-          <strong style="font-size:13px; color:#183435;">${v.name}</strong>
-          <span class="company-tag" style="background:${compColor}22; color:${compColor}; border:1px solid ${compColor}55;">${company}</span>
-        </div>
-        <div style="font-size:11px; color:#688083; font-family:'IBM Plex Mono', monospace;">MMSI ${mmsi}</div>
-        ${cand ? `<div style="margin-top:6px; font-weight:700; font-size:11px; color:${scoreColor(cand.score)};">Correlation Score: ${cand.score.toFixed(3)} (${isTopSuspect ? '🎯 #1 Top Candidate' : `#${cand.rank} Candidate`})</div>` : ""}
-      </div>
-    `);
-
-    line.bindTooltip(`
-      <span class="tooltip-kicker">${company} · VESSEL TRACE</span>
-      <strong>${v.name}</strong>
-      <small>MMSI ${mmsi}${cand ? ` · score ${cand.score.toFixed(3)}` : ""}</small>
-    `, {
+    const line = L.polyline(latlngs, { color, weight: 3, opacity: 0.9, dashArray: "10 5", className: "vessel-trail" }).addTo(map);
+    line.bindPopup(`<b>${v.name}</b><br>MMSI ${mmsi}${cand ? `<br>Correlation Score: ${cand.score.toFixed(3)}` : ""}`);
+    line.bindTooltip(`<span class="tooltip-kicker">VESSEL TRACE</span><strong>${v.name}</strong><small>MMSI ${mmsi}${cand ? ` · score ${cand.score.toFixed(3)}` : ""}</small>`, {
       sticky: true, direction: "top", className: "vessel-tooltip-shell", opacity: 1,
     });
     mapLayers.push(line);
@@ -1854,20 +988,14 @@ function renderVessels(tracks, candidates) {
       const reappearPing = v.pings[v.pings.length - 1];
       const gapLine = L.polyline([[last.lat, last.lon], [reappearPing.lat, reappearPing.lon]], {
         color: "#f5c76d", weight: 3, dashArray: "6,6", opacity: 0.9,
-      }).addTo(map).bindPopup(`<b>${v.name}</b> (${company}) — AIS dark for ${cand.features.dwell_hours}h`);
+      }).addTo(map).bindPopup(`<b>${v.name}</b> — AIS dark for ${cand.features.dwell_hours}h`);
       mapLayers.push(gapLine);
     }
 
     v.pings.forEach((p) => {
-      const dot = L.circleMarker([p.lat, p.lon], {
-        radius: isTopSuspect ? 4.5 : 3.5,
-        color,
-        fillColor: color,
-        fillOpacity: 0.95,
-        weight: 1,
-        className: isTopSuspect ? "vessel-pulse suspect-pulse" : "vessel-pulse"
-      }).addTo(map);
-      dot.bindTooltip(`<b>${v.name}</b> <span style="color:${compColor}; font-weight:700;">[${company}]</span><br><span>${fmtTime(p.t)} · ${p.sog ?? "—"} kn · heading ${p.cog ?? "—"}°</span>`, {
+      const dot = L.circleMarker([p.lat, p.lon], { radius: 3.5, color, fillColor: color, fillOpacity: 0.95, weight: 1, className: "vessel-pulse" })
+        .addTo(map);
+      dot.bindTooltip(`<b>${v.name}</b><br><span>${fmtTime(p.t)} · ${p.sog ?? "—"} kn · heading ${p.cog ?? "—"}°</span>`, {
         direction: "top", className: "nocturne-tooltip", opacity: 1,
       });
       mapLayers.push(dot);
@@ -1913,14 +1041,12 @@ function renderCandidates(candidates, totalCandidates) {
 
     const pct = Math.round(c.score * 100);
     const color = scoreColor(c.score);
-    const company = getVesselCompany(c.name, c.mmsi);
-    const compColor = getCompanyColor(company);
 
     card.innerHTML = `
       <span class="rank-badge">${rankBadgeText}</span>
       <div class="card-top">
         <div>
-          <div class="vname">${c.name} <span class="company-tag" style="background:${compColor}22; color:${compColor}; border:1px solid ${compColor}55;">${company}</span></div>
+          <div class="vname">${c.name}</div>
           <div class="mmsi">MMSI ${c.mmsi}</div>
         </div>
         <div class="score-num" style="color:${color};">${c.score.toFixed(3)}</div>
