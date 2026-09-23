@@ -16,6 +16,7 @@ was produced.
 import json
 import os
 
+import cv2
 import numpy as np
 try:
     from shapely.geometry import Polygon, mapping
@@ -71,7 +72,6 @@ except ImportError:
 
 
 def load_scene(png_path, meta_path):
-    import cv2
     img = cv2.imread(png_path, cv2.IMREAD_GRAYSCALE)
     with open(meta_path) as f:
         meta = json.load(f)
@@ -83,58 +83,36 @@ FALLBACK_DARK_PERCENTILE = 2.0  # darkest N% of pixels, used when Otsu overshoot
 
 
 def segment_scene(img, min_area_px=200):
-    """Classical dark-anomaly segmentation with calm-sea suppression:
-    denoise -> valid ocean mask -> adaptive local contrast / Otsu -> morphology -> border clearance.
+    """Classical dark-anomaly segmentation: denoise -> threshold -> morphology -> contours.
 
-    Returns a binary mask (uint8, 0/255) of candidate slick pixels and kept contours.
+    Returns a binary mask (uint8, 0/255) of candidate slick pixels.
     """
-    import cv2
     denoised = cv2.medianBlur(img, 5)
-    h, w = img.shape
 
-    # 1. Mask out zero/nodata border margins (radar swath boundaries & black padding)
-    border_margin = 8
-    valid = denoised > 6
-    valid[:border_margin, :] = False
-    valid[-border_margin:, :] = False
-    valid[:, :border_margin] = False
-    valid[:, -border_margin:] = False
+    # Suppress outer border pixels (satellite swath margins and zero-padding)
+    margin = 25
+    valid_mask = (img > 0)
+    valid_mask[:margin, :] = False
+    valid_mask[-margin:, :] = False
+    valid_mask[:, :margin] = False
+    valid_mask[:, -margin:] = False
 
-    # 2. Check Otsu threshold on valid ocean data
-    _, otsu_mask = cv2.threshold(denoised, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    otsu_mask = cv2.bitwise_and(otsu_mask, otsu_mask, mask=valid.astype(np.uint8))
+    thresh_val, raw_mask = cv2.threshold(denoised, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    mask = (raw_mask & (valid_mask.astype(np.uint8) * 255))
+
+    valid_pixels = denoised[valid_mask] if np.any(valid_mask) else denoised
+    if (mask > 0).mean() > MAX_PLAUSIBLE_DARK_FRACTION:
+        cutoff = np.percentile(valid_pixels, FALLBACK_DARK_PERCENTILE)
+        mask = ((denoised <= cutoff) & valid_mask).astype(np.uint8) * 255
 
     kernel = np.ones((5, 5), np.uint8)
-
-    # If Otsu isolates a localized anomaly (e.g., clean synthetic scene), use it
-    if (otsu_mask > 0).mean() <= 0.08:
-        mask = otsu_mask
-    else:
-        # On real, un-landmasked Sentinel-1 scenes, broad calm open sea and bright land skew
-        # global thresholding. Differentiate genuine slicks from calm sea using local background
-        # contrast: oil slicks are significantly darker than their immediate surrounding water.
-        bg = cv2.GaussianBlur(denoised, (101, 101), 0)
-        diff = bg.astype(np.float32) - denoised.astype(np.float32)
-        sea_median = np.median(denoised[valid]) if valid.any() else 128
-        contrast_thresh = 14.0
-        mask_bool = (diff > contrast_thresh) & (denoised < sea_median) & valid
-        mask = (mask_bool.astype(np.uint8)) * 255
-
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=2)
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=2)
 
-    # Drop small speckle blobs and blobs touching the image boundary
+    # Drop small speckle blobs that survive morphology.
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     clean = np.zeros_like(mask)
-    kept = []
-    for c in contours:
-        if cv2.contourArea(c) < min_area_px:
-            continue
-        x, y, bw, bh = cv2.boundingRect(c)
-        if x <= border_margin or y <= border_margin or (x + bw) >= (w - border_margin) or (y + bh) >= (h - border_margin):
-            continue
-        kept.append(c)
-
+    kept = [c for c in contours if cv2.contourArea(c) >= min_area_px]
     cv2.drawContours(clean, kept, -1, 255, thickness=cv2.FILLED)
     return clean, kept
 
@@ -174,7 +152,6 @@ def segment_scene_unet(img, model_path, min_area_px=200, conf_thresh=0.5):
     Loads weights from model_path, runs 256x256 inference, and resizes the probability
     map back to full scene resolution.
     """
-    import cv2
     import torch
     from PIL import Image
     from torchvision import transforms
