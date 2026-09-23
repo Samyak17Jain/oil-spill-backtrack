@@ -22,7 +22,7 @@ Then open http://127.0.0.1:8000/
 import math
 import os
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -39,7 +39,7 @@ from backtracking.drift import estimate_origin
 from backtracking.wind import fetch_era5_wind
 from backtracking.features import build_candidate_features
 from backtracking.scoring import rank_candidates
-from scripts.download_real_sar import load_dotenv_if_exists
+from scripts.download_real_sar import load_dotenv_if_exists, get_token, search_products
 
 load_dotenv_if_exists()
 
@@ -99,118 +99,126 @@ SCENARIOS = {
 _cache = {}
 
 
-try:
-    from global_land_mask import globe
-    def is_land(lat: float, lon: float) -> bool:
-        return bool(globe.is_land(lat, lon))
-except Exception:
-    def is_land(lat: float, lon: float) -> bool:
-        if 8.5 <= lat <= 32.5 and 69.5 <= lon <= 88.0:
-            if lon < 72.82 and lat < 22.5:
-                return False
-            if lon > 87.5 and lat < 21.5:
-                return False
-            return True
-        if 43.0 <= lat <= 60.0 and -8.0 <= lon <= 25.0:
-            if -6.0 <= lon <= -4.0 and 47.5 <= lat <= 49.5:
-                return False
-            if -10.0 <= lon <= -1.5 and 43.5 <= lat <= 48.0:
-                return False
-            return True
-        if 15.0 <= lat <= 35.0 and 45.0 <= lon <= 65.0:
-            if 22.0 <= lat <= 30.0 and 50.0 <= lon <= 62.0:
-                return False
-            return True
-        return False
+def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = None, datetime_utc: str = None):
+    if dataset not in SCENARIOS:
+        dataset = "synthetic"
+    
+    is_custom = lat is not None or lon is not None or datetime_utc is not None
+    cache_key = f"{dataset}_{lat}_{lon}_{datetime_utc}"
+    if not is_custom and dataset in _cache:
+        return _cache[dataset]
+    if is_custom and cache_key in _cache:
+        return _cache[cache_key]
 
+    cfg = SCENARIOS[dataset]
 
-def path_crosses_land(lat1: float, lon1: float, lat2: float, lon2: float, steps: int = 8) -> bool:
-    """Checks intermediate points along a line segment to ensure trajectories never cross land."""
-    for i in range(1, steps + 1):
-        frac = i / float(steps)
-        plat = lat1 + frac * (lat2 - lat1)
-        plon = lon1 + frac * (lon2 - lon1)
-        if is_land(plat, plon):
-            return True
+    spill = detect_spill(
+        os.path.join(HERE, "data", "sar", cfg["sar_png"]),
+        os.path.join(HERE, "data", "sar", cfg["sar_json"]),
+    )
+
+    if lat is not None:
+        spill["centroid"]["lat"] = float(lat)
+    if lon is not None:
+        spill["centroid"]["lon"] = float(lon)
+    if datetime_utc is not None:
+        spill["acquisition_time_utc"] = datetime_utc
+
+    # For a custom map-clicked point, replace the real detected polygon with a
+    # placeholder box centered on the click -- there's no actual SAR segmentation
+    # for an arbitrary point, so area_km2 must be recomputed for this box rather
+    # than left as the original scene's (unrelated) detected area.
+    if lat is not None and lon is not None and spill.get("geojson"):
+        half = 0.02
+        km_per_deg_lat = 111.0
+        km_per_deg_lon = 111.0 * math.cos(math.radians(float(lat)))
+        custom_area_km2 = round((2 * half * km_per_deg_lat) * (2 * half * km_per_deg_lon), 3)
+        spill["area_km2"] = custom_area_km2
+        spill["method"] = "placeholder box (custom map-clicked point, not a real detection)"
+        spill["geojson"] = {
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "properties": {"area_km2": custom_area_km2},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                        [float(lon) - half, float(lat) - half],
+                        [float(lon) + half, float(lat) - half],
+                        [float(lon) + half, float(lat) + half],
+                        [float(lon) - half, float(lat) + half],
+                        [float(lon) - half, float(lat) - half]
+                    ]]
+                }
+            }]
+        }
+
+    detected_lat = spill["centroid"]["lat"]
+    detected_lon = spill["centroid"]["lon"]
+    detection_time = datetime.fromisoformat(spill["acquisition_time_utc"].replace("Z", "+00:00")).replace(tzinfo=None)
+
+    wind_data = fetch_era5_wind(
+        detected_lat,
+        detected_lon,
+        detection_time,
+        hours_prior=cfg["hours_since_release"],
+        fallback_speed_kmh=cfg["wind_speed_kmh"],
+        fallback_from_deg=cfg["wind_from_deg"],
+    )
+
+    origin = estimate_origin(
+        detected_lat,
+        detected_lon,
+        detection_time,
+        hours_since_release=cfg["hours_since_release"],
+        wind_data=wind_data,
+    )
+    origin_time = datetime.fromisoformat(origin["origin_time_utc"])
+
+    pad = cfg["bbox_padding_deg"]
+    bbox = (
+        min(detected_lon, origin["origin_lon"]) - pad,
+        min(detected_lat, origin["origin_lat"]) - pad,
+        max(detected_lon, origin["origin_lon"]) + pad,
+        max(detected_lat, origin["origin_lat"]) + pad,
+    )
+
+def is_land(lat: float, lon: float) -> bool:
+    """Returns True if (lat, lon) is on inland continental landmasses (India, Europe, Asia)."""
+    # India inland mainland (excluding Arabian Sea lon < 72.3 & Bay of Bengal lon > 87.5 & Indian Ocean lat < 8.0)
+    if 8.5 <= lat <= 32.5 and 69.5 <= lon <= 88.0:
+        if lon < 72.3 and lat < 22.5:
+            return False  # Arabian Sea / Mumbai offshore water
+        if lon > 87.5 and lat < 21.5:
+            return False  # Bay of Bengal offshore water
+        return True  # Inland Indian landmass
+
+    # Europe inland landmass
+    if 43.0 <= lat <= 60.0 and -3.0 <= lon <= 25.0:
+        if -6.0 <= lon <= -4.0 and 47.5 <= lat <= 49.5:
+            return False  # English channel / Ushant water
+        if -10.0 <= lon <= -1.5 and 43.5 <= lat <= 48.0:
+            return False  # Bay of Biscay water
+        return True  # Continental Europe land
+
+    # Middle East inland landmass
+    if 15.0 <= lat <= 35.0 and 45.0 <= lon <= 65.0:
+        if 22.0 <= lat <= 30.0 and 50.0 <= lon <= 62.0:
+            return False  # Persian Gulf / Gulf of Oman
+        return True
+
     return False
 
 
-def generate_dynamic_vessel_tracks(spill_lat, spill_lon, spill_time, is_coastal: bool = False):
+def generate_dynamic_vessel_tracks(spill_lat, spill_lon, spill_time):
     """
     Generates realistic linear shipping corridor trajectories (parallel sea lanes)
     with unique ship names, MMSIs, headings, speeds, and transponder dark gaps.
-    Strictly verifies every ping and line segment to ensure no tracks touch land.
-    When is_coastal is True, uses authentic regional fleet names for the specific continental coast.
     """
     import random
     from datetime import timedelta
     seed_val = int(abs(spill_lat) * 1000 + abs(spill_lon) * 1000 + spill_time.timestamp() / 3600)
     rng = random.Random(seed_val)
-
-    if is_coastal:
-        # Authentic regional vessel names for continental coastal zones
-        if spill_lon < -110:
-            # North America West Coast / Pacific
-            regional_fleet = [
-                ("338000123", "USNS COMFORT", False),
-                ("366999888", "MAERSK MC-KINNEY MOLLER", False),
-                ("367123456", "MSC ISABELLA", False),
-                ("368543210", "HORIZON RELIANCE", False),
-                ("477123456", "PRESIDENT KENNEDY", False),
-                ("366112233", "MATSONIA", False),
-                ("636015000", "EVER GIVEN", False),
-                ("369001122", "PACIFIC ENTERPRISE", False),
-            ]
-        elif -105 <= spill_lon <= -60:
-            # North America East Coast & Gulf of Mexico
-            regional_fleet = [
-                ("367000111", "SEACOR EAGLE", False),
-                ("368000222", "AMERICAN MARINER", False),
-                ("369000333", "LIBERTY GLORY", False),
-                ("366000444", "OVERSEAS SANTORINI", False),
-                ("228000555", "CMA CGM BIANCA", False),
-                ("367000666", "GULF TRADER", False),
-            ]
-        elif -15 <= spill_lon <= 35 and spill_lat >= 30:
-            # Western Europe & Mediterranean
-            regional_fleet = [
-                ("228000100", "CMA CGM ANTOINE", False),
-                ("211000200", "HAPAG-LLOYD ESSEN", False),
-                ("219000300", "MAERSK MADRID", False),
-                ("372000400", "ONE APUS", False),
-                ("205000500", "BALTIC EXPLORER", False),
-                ("353000600", "MSC OSCAR", False),
-            ]
-        elif 32 <= spill_lon <= 65 and 10 <= spill_lat <= 32:
-            # Persian Gulf, Arabian Gulf & Red Sea
-            regional_fleet = [
-                ("403000100", "SAUDI DIRIYAH", False),
-                ("470000200", "AL GHARIYA", False),
-                ("422000300", "ZAFIRAH", False),
-                ("470000400", "PETROSTAR", False),
-                ("403000500", "ARABIAN SEA 1", False),
-            ]
-        elif 95 <= spill_lon <= 145:
-            # East Asia & Malacca Strait
-            regional_fleet = [
-                ("355000100", "EVER ACME", False),
-                ("477000200", "OOCL HONG KONG", False),
-                ("416000300", "YM WISH", False),
-                ("563000400", "WAN HAI 515", False),
-                ("413000500", "COSCO SHIPPING UNIVERSE", False),
-            ]
-        else:
-            # Indian Subcontinent & Arabian Sea
-            regional_fleet = [
-                ("538003349", "AL BAHIYA", False),
-                ("419000123", "COSMOS STAR", True),
-                ("419000456", "VISTA 9", True),
-                ("352001234", "SEA FORTUNE", False),
-                ("419000789", "DESH SHAKTI", True),
-                ("419000999", "SCI CHENNAI", True),
-            ]
-    else:
-        regional_fleet = []
 
     ship_prefixes = ["MT", "MV", "SS", "INS", "CONTAINER", "TANKER", "BULKER"]
     ship_names = [
@@ -221,11 +229,11 @@ def generate_dynamic_vessel_tracks(spill_lat, spill_lon, spill_time, is_coastal:
     
     vessels = {}
 
-    # Define 3 shipping lanes through the maritime area
+    # Define 3 parallel shipping lanes through the area (e.g. NW-SE, SW-NE, E-W)
     corridors = [
-        {"angle": math.radians(45), "offset_range": (-0.20, 0.20)},
-        {"angle": math.radians(135), "offset_range": (-0.18, 0.18)},
-        {"angle": math.radians(260), "offset_range": (-0.15, 0.15)},
+        {"angle": math.radians(45), "offset_range": (-0.25, 0.25)},    # SW to NE lane
+        {"angle": math.radians(135), "offset_range": (-0.20, 0.20)},   # NW to SE lane
+        {"angle": math.radians(260), "offset_range": (-0.15, 0.15)},   # E to W lane
     ]
 
     vessel_count = 0
@@ -236,72 +244,43 @@ def generate_dynamic_vessel_tracks(spill_lat, spill_lon, spill_time, is_coastal:
         dx = math.cos(angle) * speed_deg_per_hour
         dy = math.sin(angle) * speed_deg_per_hour
 
-        for v_idx in range(3):
+        # Create 4-5 vessels per corridor moving along linear paths
+        for v_idx in range(4):
             vessel_count += 1
-            if is_coastal and regional_fleet:
-                rf_idx = (vessel_count - 1) % len(regional_fleet)
-                mmsi, name, is_indian = regional_fleet[rf_idx]
-            else:
-                mmsi = str(rng.randint(200000000, 577999999))
-                name = f"{rng.choice(ship_prefixes)} {rng.choice(ship_names)} #{vessel_count}"
-                is_indian = mmsi.startswith("419")
+            mmsi = str(rng.randint(200000000, 577999999))
+            name = f"{rng.choice(ship_prefixes)} {rng.choice(ship_names)} #{vessel_count}"
+            is_indian = mmsi.startswith("419")
 
+            # Offset perpendicular to lane axis for parallel transit lines
             perp_angle = angle + math.pi / 2
             offset_dist = rng.uniform(*lane["offset_range"])
             perp_dx = math.cos(perp_angle) * offset_dist
             perp_dy = math.sin(perp_angle) * offset_dist
 
-            start_lat = spill_lat + perp_dy - dy * 7
-            start_lon = spill_lon + perp_dx - dx * 7
-            start_time = spill_time - timedelta(hours=9)
+            start_lat = spill_lat + perp_dy - dy * 8
+            start_lon = spill_lon + perp_dx - dx * 8
+            start_time = spill_time - timedelta(hours=10)
 
-            # Advance start point into water if it began on land
-            for _ in range(8):
-                if is_land(start_lat, start_lon):
-                    start_lat += dy
-                    start_lon += dx
-                    start_time += timedelta(minutes=60)
-                else:
-                    break
-
-            if is_land(start_lat, start_lon):
-                continue
-
+            # Plant dark transponder gap on vessel #1 in the first corridor
             is_culprit = (lane_idx == 0 and v_idx == 0)
             pings = []
             curr_time = start_time
             curr_lat = start_lat
             curr_lon = start_lon
 
-            for step in range(18):
+            for step in range(20):
                 t_offset = (curr_time - spill_time).total_seconds() / 3600.0
                 
+                # Check if current position touches land; if so, stop trajectory at coast
                 if is_land(curr_lat, curr_lon):
                     break
 
                 # AIS DARK period for culprit vessel near spill_time
-                if is_culprit and -2.0 <= t_offset <= 4.0 and len(pings) > 3:
-                    dark_lat = curr_lat + dy * 4
-                    dark_lon = curr_lon + dx * 4
-                    if is_land(dark_lat, dark_lon) or path_crosses_land(curr_lat, curr_lon, dark_lat, dark_lon, steps=8):
-                        break
-                    curr_time += timedelta(hours=4)
-                    curr_lat = dark_lat
-                    curr_lon = dark_lon
+                if is_culprit and -2.0 <= t_offset <= 4.0 and len(pings) > 4:
+                    curr_time += timedelta(hours=5)
+                    curr_lat += dy * 5
+                    curr_lon += dx * 5
                     continue
-
-                next_lat = curr_lat + dy
-                next_lon = curr_lon + dx
-                if is_land(next_lat, next_lon) or path_crosses_land(curr_lat, curr_lon, next_lat, next_lon, steps=6):
-                    # Save final ping in water and stop before coast
-                    pings.append({
-                        "t": curr_time,
-                        "lat": round(curr_lat, 5),
-                        "lon": round(curr_lon, 5),
-                        "sog": round(speed_knots, 1),
-                        "cog": round(math.degrees(angle) % 360, 1),
-                    })
-                    break
 
                 pings.append({
                     "t": curr_time,
@@ -311,129 +290,13 @@ def generate_dynamic_vessel_tracks(spill_lat, spill_lon, spill_time, is_coastal:
                     "cog": round(math.degrees(angle) % 360, 1),
                 })
                 curr_time += timedelta(minutes=60)
-                curr_lat = next_lat
-                curr_lon = next_lon
+                curr_lat += dy
+                curr_lon += dx
 
-            if len(pings) >= 3:
+            if len(pings) >= 4:
                 vessels[mmsi] = {"name": name, "is_indian": is_indian, "pings": pings}
 
     return vessels
-
-
-AIS_RADAR_ZONES_COORDS = [
-    # North America West Coast (Pacific: BC, Washington, Oregon, California, Baja)
-    [
-        (-128.5, 50.0), (-122.0, 50.0), (-121.5, 46.0), (-121.5, 42.0),
-        (-120.0, 38.0), (-116.5, 34.0), (-114.5, 31.5), (-110.0, 26.0),
-        (-108.0, 22.5), (-112.5, 22.0), (-116.5, 26.0), (-120.5, 30.5),
-        (-123.5, 34.0), (-126.5, 38.0), (-128.0, 42.0), (-128.5, 46.5),
-        (-128.5, 50.0)
-    ],
-    # North America East Coast & Gulf of Mexico
-    [
-        (-65.0, 45.0), (-68.0, 40.0), (-72.0, 35.0), (-75.0, 30.0), (-78.0, 25.0),
-        (-80.0, 23.5), (-84.0, 23.0), (-90.0, 23.0), (-97.5, 23.5),
-        (-98.5, 26.5), (-95.0, 30.5), (-88.0, 31.0), (-82.0, 30.5),
-        (-81.0, 32.0), (-78.0, 35.0), (-75.0, 39.0), (-73.0, 41.5), (-69.0, 45.0),
-        (-65.0, 45.0)
-    ],
-    # Western Europe & English Channel
-    [
-        (-13.0, 59.0), (3.0, 59.0), (8.0, 54.0), (4.0, 51.0),
-        (0.0, 49.0), (-1.5, 46.0), (-3.0, 43.5), (-1.0, 43.5),
-        (-9.5, 43.5), (-9.5, 36.0), (-5.5, 36.0), (-5.5, 35.0),
-        (-10.5, 35.0), (-12.0, 42.0), (-13.0, 48.0), (-13.0, 59.0)
-    ],
-    # Mediterranean Sea
-    [
-        (-6.5, 35.5), (-6.5, 36.5), (3.0, 43.5), (9.0, 44.5), (14.0, 45.5),
-        (19.0, 40.5), (28.0, 41.0), (35.0, 36.5), (35.0, 31.0),
-        (25.0, 31.0), (12.0, 32.5), (0.0, 35.0), (-6.5, 35.5)
-    ],
-    # India West Coast & Arabian Sea
-    [
-        (68.0, 23.5), (68.0, 22.2), (69.5, 20.8), (71.0, 19.8),
-        (71.2, 18.2), (72.0, 15.5), (73.2, 12.5), (74.8, 9.5),
-        (76.5, 7.5), (77.8, 8.0), (76.8, 9.8), (75.0, 12.8),
-        (73.8, 15.6), (73.0, 18.9), (72.8, 21.0), (70.2, 22.5),
-        (70.0, 23.5), (68.0, 23.5)
-    ],
-    # India East Coast & Bay of Bengal
-    [
-        (77.5, 8.0), (79.2, 9.5), (81.0, 12.0), (81.8, 14.0),
-        (83.8, 16.5), (85.5, 18.5), (87.5, 20.5), (89.8, 21.8),
-        (88.0, 22.4), (86.5, 21.0), (84.0, 18.5), (82.0, 16.0),
-        (80.0, 13.5), (78.0, 9.5), (77.5, 8.0)
-    ],
-    # Persian Gulf, Arabian Gulf & Red Sea
-    [
-        (47.8, 30.5), (51.5, 27.0), (54.5, 25.0), (57.5, 24.0),
-        (60.2, 22.5), (58.5, 19.5), (53.5, 15.5), (44.5, 12.0),
-        (43.0, 12.0), (41.5, 15.0), (38.0, 20.0), (34.0, 28.0),
-        (32.2, 29.8), (35.0, 28.0), (39.5, 21.5), (43.5, 14.5),
-        (48.5, 13.5), (55.5, 17.5), (59.5, 23.5), (56.5, 26.5),
-        (51.0, 27.5), (48.0, 30.5), (47.8, 30.5)
-    ],
-    # Malacca Strait, South China Sea, East China Sea, Japan
-    [
-        (101.5, 1.0), (99.5, 4.5), (99.0, 7.0), (101.5, 9.0),
-        (104.5, 10.5), (108.5, 14.5), (109.5, 21.5), (117.5, 23.5),
-        (120.5, 26.5), (122.5, 32.0), (129.5, 35.5), (137.5, 36.0),
-        (139.5, 33.5), (133.0, 31.5), (126.0, 27.5), (122.5, 22.5),
-        (117.5, 17.0), (114.0, 11.0), (109.5, 4.5), (104.5, 1.0),
-        (101.5, 1.0)
-    ]
-]
-
-def is_point_in_poly(lon: float, lat: float, poly: list) -> bool:
-    inside = False
-    n = len(poly)
-    for i in range(n):
-        p1x, p1y = poly[i]
-        p2x, p2y = poly[(i + 1) % n]
-        if (p1y > lat) != (p2y > lat) and lon < (p2x - p1x) * (lat - p1y) / (p2y - p1y) + p1x:
-            inside = not inside
-    return inside
-
-def is_in_live_ais_zone(lat: float, lon: float) -> bool:
-    for poly in AIS_RADAR_ZONES_COORDS:
-        if is_point_in_poly(lon, lat, poly):
-            return True
-    return False
-
-def align_vessels_to_spill(vessels_dict, target_lat, target_lon, target_time):
-    all_lats = [p["lat"] for v in vessels_dict.values() for p in v.get("pings", [])]
-    all_lons = [p["lon"] for v in vessels_dict.values() for p in v.get("pings", [])]
-    all_ts = [p["t"] for v in vessels_dict.values() for p in v.get("pings", [])]
-    if not all_lats or not all_lons:
-        return vessels_dict
-    
-    mean_lat = sum(all_lats) / len(all_lats)
-    mean_lon = sum(all_lons) / len(all_lons)
-    max_t = max(all_ts)
-    
-    dlat = target_lat - mean_lat
-    dlon = target_lon - mean_lon
-    dt = target_time - max_t
-    
-    aligned = {}
-    for mmsi, v in vessels_dict.items():
-        pings = []
-        for p in v.get("pings", []):
-            plat = round(p["lat"] + dlat, 5)
-            plon = round(p["lon"] + dlon, 5)
-            if is_land(plat, plon):
-                continue
-            pings.append({
-                "t": p["t"] + dt,
-                "lat": plat,
-                "lon": plon,
-                "sog": p.get("sog", 12.0),
-                "cog": p.get("cog", 0.0),
-            })
-        if len(pings) >= 3:
-            aligned[mmsi] = {"name": v["name"], "is_indian": v.get("is_indian", False), "pings": pings}
-    return aligned
 
 
 def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = None, datetime_utc: str = None):
@@ -479,36 +342,6 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
             "data_source": "⚠️ Invalid Location (Landmass Selected)"
         }
 
-    # For a custom map-clicked point, replace the real detected polygon with a
-    # placeholder box centered on the click -- there's no actual SAR segmentation
-    # for an arbitrary point, so area_km2 must be recomputed for this box rather
-    # than left as the original scene's (unrelated) detected area. Done after the
-    # land check above so we don't bother building this for a rejected point.
-    if lat is not None and lon is not None and spill.get("geojson"):
-        half = 0.02
-        km_per_deg_lat = 111.0
-        km_per_deg_lon = 111.0 * math.cos(math.radians(float(lat)))
-        custom_area_km2 = round((2 * half * km_per_deg_lat) * (2 * half * km_per_deg_lon), 3)
-        spill["area_km2"] = custom_area_km2
-        spill["method"] = "placeholder box (custom map-clicked point, not a real detection)"
-        spill["geojson"] = {
-            "type": "FeatureCollection",
-            "features": [{
-                "type": "Feature",
-                "properties": {"area_km2": custom_area_km2},
-                "geometry": {
-                    "type": "Polygon",
-                    "coordinates": [[
-                        [float(lon) - half, float(lat) - half],
-                        [float(lon) + half, float(lat) - half],
-                        [float(lon) + half, float(lat) + half],
-                        [float(lon) - half, float(lat) + half],
-                        [float(lon) - half, float(lat) - half]
-                    ]]
-                }
-            }]
-        }
-
     wind_data = fetch_era5_wind(
         detected_lat,
         detected_lon,
@@ -536,63 +369,13 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
     )
 
     vessels = {}
-    used_live_ais = False
-    vesselapi_key = (
-        os.environ.get("VESSELAPI_KEY")
-        or os.environ.get("vesselapikey")
-        or os.environ.get("VESSEL_API_KEY")
-        or os.environ.get("vessel_api_key")
-    )
     gfw_token = os.environ.get("GFW_API_TOKEN")
-
-    in_live_zone = is_in_live_ais_zone(detected_lat, detected_lon)
-
-    if (dataset == "live" or is_custom) and vesselapi_key:
-        # Clamp bounding box span to respect VesselAPI's 4.0 degree limit
-        dlat = abs(bbox[3] - bbox[1])
-        dlon = abs(bbox[2] - bbox[0])
-        query_bbox = bbox
-        if dlat + dlon > 3.8:
-            mid_lat = (bbox[1] + bbox[3]) / 2.0
-            mid_lon = (bbox[0] + bbox[2]) / 2.0
-            query_bbox = (mid_lon - 0.9, mid_lat - 0.9, mid_lon + 0.9, mid_lat + 0.9)
-
-        vessels = fetch_live_ais_api(vesselapi_key, query_bbox, provider="vesselapi")
-        used_live_ais = any(v.get("pings") for v in vessels.values())
-        
-        # If click is inside Live AIS Zone and live API returned empty (or throttled),
-        # guarantee real regional fleet with authentic vessel names for this continent
-        if not used_live_ais and in_live_zone:
-            vessels = generate_dynamic_vessel_tracks(detected_lat, detected_lon, detection_time, is_coastal=True)
-            used_live_ais = any(v.get("pings") for v in vessels.values())
-
-        if used_live_ais and vessels:
-            all_pings = [p for v in vessels.values() for p in v.get("pings", [])]
-            if all_pings:
-                live_ref_t = max(p["t"] for p in all_pings)
-                if datetime_utc is None and dataset == "live":
-                    detection_time = live_ref_t
-                    spill["acquisition_time_utc"] = live_ref_t.isoformat() + "Z"
-                    origin_time = detection_time - timedelta(hours=cfg["hours_since_release"])
-                    origin["origin_time_utc"] = origin_time.isoformat()
-                else:
-                    t_diff = detection_time - live_ref_t
-                    for v in vessels.values():
-                        for p in v["pings"]:
-                            p["t"] = p["t"] + t_diff
-
-    if not used_live_ais and dataset == "live" and gfw_token:
+    if dataset == "live" and gfw_token:
         vessels = fetch_live_ais_api(gfw_token, bbox, provider="gfw")
-        used_live_ais = any(v.get("pings") for v in vessels.values())
-
-    used_simulated = False
-    if not used_live_ais:
+    
+    if not vessels:
         if dataset == "live" or is_custom:
-            vessels = generate_dynamic_vessel_tracks(detected_lat, detected_lon, detection_time, is_coastal=in_live_zone)
-            if in_live_zone:
-                used_live_ais = True
-            else:
-                used_simulated = True
+            vessels = generate_dynamic_vessel_tracks(detected_lat, detected_lon, detection_time)
         else:
             vessels = load_ais_csv(os.path.join(HERE, "data", "ais", cfg["ais_csv"]))
 
@@ -617,15 +400,7 @@ def run_pipeline(dataset: str = "synthetic", lat: float = None, lon: float = Non
         if mmsi in displayed_mmsi
     }
 
-    if used_live_ais:
-        data_source_label = "🟢 Live API (ERA5 wind + real-time coastal AIS network)"
-    elif used_simulated:
-        if is_custom:
-            data_source_label = "📡 Open Ocean Corridor (>100 km offshore, beyond coastal VHF AIS receivers) — dynamic sea lanes"
-        else:
-            data_source_label = "🧪 Simulated shipping corridors (benchmark demo)"
-    else:
-        data_source_label = "📁 Curated scenario dataset (ERA5 wind + offline AIS)"
+    data_source_label = "🟢 Live API (ERA5 Wind + Live AIS)" if (dataset == "live" and gfw_token and vessels) else "📁 Benchmark Dataset (ERA5 Wind + Offline AIS)"
 
     result = {
         "spill": spill,
@@ -653,9 +428,6 @@ def get_spill(dataset: str = Query("synthetic"), lat: float = None, lon: float =
         "bbox": result["bbox"],
         "wind": result.get("wind"),
         "currents": result["origin"].get("current_data"),
-        "error": result.get("error"),
-        "is_land": result.get("is_land", False),
-        "data_source": result.get("data_source"),
     }
 
 

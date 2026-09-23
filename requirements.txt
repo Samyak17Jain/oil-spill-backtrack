@@ -8,4 +8,3 @@ fastapi
 uvicorn[standard]
 requests
 rasterio
-global-land-mask
