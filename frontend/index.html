@@ -78,6 +78,7 @@
   .legend { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
   .legend .row { display: flex; align-items: center; gap: 8px; }
   .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+  .swatch-line { height: 0; border-radius: 0; background: none; border-top: 3px dashed; }
 
   .export-bar { padding: 14px 18px; border-top: 1px solid var(--border); background: var(--panel-2); display: flex; gap: 8px; }
   .export-btn { flex: 1; background: var(--ok); color: #0b1220; border: none; font-size: 12px; font-weight: 700; padding: 9px 12px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity .15s; }
@@ -129,10 +130,12 @@
     <div class="section">
       <h2>Map Legend</h2>
       <div class="legend">
-        <div class="row"><span class="swatch" style="background:#ff5470;"></span> Spill polygon (as detected)</div>
-        <div class="row"><span class="swatch" style="background:#ffb84d; border:1px dashed #ffb84d;"></span> Drift-corrected estimated origin</div>
-        <div class="row"><span class="swatch" style="background:#4da3ff;"></span> Vessel track (color = score)</div>
-        <div class="row"><span class="swatch" style="background:#ff5470; border:1px dashed #ff5470;"></span> AIS transponder gap (vessel dark)</div>
+        <div class="row"><span class="swatch" style="background:#a78bfa;"></span> Detected spill (SAR polygon; a small placeholder box for clicked / live points)</div>
+        <div class="row"><span class="swatch" style="background:#ffb84d; border-radius:50%;"></span> Drift-corrected estimated origin (dotted line = drift path)</div>
+        <div class="row"><span class="swatch" style="background:#ff5470;"></span> Vessel track, high correlation score (0.70 and above)</div>
+        <div class="row"><span class="swatch" style="background:#ffb84d;"></span> Vessel track, medium score (0.40 to 0.70)</div>
+        <div class="row"><span class="swatch" style="background:#38d996;"></span> Vessel track, low score (below 0.40)</div>
+        <div class="row"><span class="swatch swatch-line" style="border-top-color:#ff5470;"></span> AIS transponder gap (vessel went dark)</div>
       </div>
     </div>
 
@@ -143,12 +146,12 @@
 
     <div class="export-bar">
       <button id="btn-export-report" class="export-btn">
-        📋 Export Investigation Evidence Report
+        📋 Export Candidate Screening Report
       </button>
     </div>
 
     <div class="footer-note">
-      SIH PS 26143 Prototype. Drift model combines ERA5 wind vector advection with marine surface currents. Data powered by EU Copernicus & Global Fishing Watch.
+      SIH PS 26143 Prototype. Drift model combines ERA5 wind vector advection with marine surface currents. Sentinel-1 scenes from Copernicus; wind and currents from Open-Meteo. Vessel data is curated/historical, or simulated where the Pipeline Status badge says so.
     </div>
   </div>
 </div>
@@ -182,11 +185,17 @@ let customSpillMode = false;
 let currentPipelineData = null;
 
 const DATASET_NOTES = {
-  synthetic: "Fully synthetic demo scenario with a planted ground-truth culprit vessel. This is the clean pitch narrative.",
-  real: "Real AIS vessel traffic off Ushant/Brittany, France (Mar 2017) + real Sentinel-1 GRD SAR scene from Copernicus. One flagged vessel here is actually a scheduled ferry on its normal route, not a real dark-vessel event -- an honest caveat about false positives, not a bug.",
-  indian: "NOT real Indian AIS data -- a scripted demo scenario (like \"Synthetic demo\") off the Mumbai coast, using a real-format Indian MMSI prefix (MID 419) so the ingest layer's Indian-flag handling has something to exercise, ahead of a real Indian AIS source becoming available.",
-  live: "📡 Live Auto-Fetch Mode: Connects to Copernicus Data Space Ecosystem API for Sentinel-1 SAR satellite imagery and Global Fishing Watch / Open-Meteo ERA5 APIs for dynamic vessel tracking & met-ocean drift.",
+  synthetic: "Fully synthetic scenario: a planted ground-truth vessel, not real-world data. Use the date/time box to replay the reconstruction window.",
+  real: "Real AIS traffic off Ushant/Brittany, France (Mar 2017) + a real Sentinel-1 SAR scene from Copernicus. One flagged vessel here is a scheduled ferry on its normal route, not a real dark-vessel event -- a disclosed false positive, not a bug.",
+  indian: "NOT real Indian AIS data -- a scripted demo (like the synthetic scenario) off the Mumbai coast, using a real-format Indian MMSI prefix so the ingest layer's Indian-flag handling has something to exercise.",
+  live: "Runs at the current time with live ERA5 wind. It tries a live AIS fetch, but no live AIS feed is reachable right now, so vessel tracks are locally simulated shipping corridors, not real ships. The spill is a placeholder position (no live SAR feed). The Pipeline Status badge shows exactly what ran.",
 };
+const CUSTOM_POINT_NOTE = " Custom point: the spill is a placeholder box (no SAR detection for an arbitrary point) and vessel tracks are simulated corridors, not real ships.";
+
+// The date/time box is labelled UTC, so read it as UTC (not the browser's local zone).
+function pickerToUtcIso(value) {
+  return new Date(value.length === 16 ? value + ":00Z" : value + "Z").toISOString();
+}
 
 function fmtTime(iso) {
   if (!iso) return "N/A";
@@ -212,7 +221,7 @@ async function loadDataset(dataset, lat = null, lon = null, datetimeUtc = null) 
   });
   document.getElementById("dataset-note").textContent = DATASET_NOTES[dataset];
   document.getElementById("loading").style.display = "flex";
-  document.getElementById("loading").textContent = "Running forensic drift pipeline…";
+  document.getElementById("loading").textContent = "Running drift backtracking pipeline…";
   clearMap();
 
   let query = `dataset=${dataset}`;
@@ -230,11 +239,15 @@ async function loadDataset(dataset, lat = null, lon = null, datetimeUtc = null) 
     document.getElementById("loading").style.display = "none";
     
     if (spillRes.error) {
-      alert("⚠️ " + spillRes.error);
-      document.getElementById("dataset-note").innerHTML = `<span style="color:var(--danger); font-weight:700;">⚠️ Clicked location is on land. Please click on ocean or coastal waters.</span>`;
-    } else {
-      document.getElementById("dataset-note").textContent = DATASET_NOTES[dataset];
+      showLandRejection(spillRes);
+      // Forget the rejected point so the next date/scenario change doesn't resend it.
+      currentLat = null;
+      currentLon = null;
+      return;
     }
+
+    document.getElementById("dataset-note").textContent =
+      DATASET_NOTES[dataset] + (lat !== null && lon !== null ? CUSTOM_POINT_NOTE : "");
 
     if (spillRes.spill && spillRes.spill.acquisition_time_utc) {
       const dtIso = spillRes.spill.acquisition_time_utc.slice(0, 16);
@@ -264,8 +277,7 @@ document.querySelectorAll(".toggle-btn").forEach(btn => {
 
 document.getElementById("datetime-picker").addEventListener("change", (e) => {
   if (e.target.value) {
-    const dt = new Date(e.target.value).toISOString();
-    loadDataset(currentDataset, currentLat, currentLon, dt);
+    loadDataset(currentDataset, currentLat, currentLon, pickerToUtcIso(e.target.value));
   }
 });
 
@@ -288,17 +300,37 @@ map.on("click", (e) => {
     customBtn.querySelector("span").textContent = "📍 Place Custom Spill Point on Map";
     
     const dtVal = document.getElementById("datetime-picker").value;
-    const dtIso = dtVal ? new Date(dtVal).toISOString() : null;
+    const dtIso = dtVal ? pickerToUtcIso(dtVal) : null;
     loadDataset(currentDataset, currentLat, currentLon, dtIso);
   }
 });
+
+function showLandRejection(res) {
+  const c = res.spill.centroid;
+  const marker = L.circleMarker([c.lat, c.lon], {
+    radius: 11, color: "#ff5470", weight: 2, fillColor: "#ff5470", fillOpacity: 0.25,
+  }).addTo(map).bindPopup("<b>Invalid spill location</b><br>This point is on land.");
+  marker.openPopup();
+  mapLayers.push(marker);
+
+  document.getElementById("dataset-note").innerHTML =
+    `<span style="color:var(--danger); font-weight:700;">⚠️ ${res.error}</span>`;
+  document.getElementById("spill-summary").innerHTML = `
+    <h2>Detected Spill & Met-Ocean Drift</h2>
+    <div class="kv"><span>Status</span><span style="color:var(--danger); font-weight:700;">Rejected: point is on land</span></div>
+    <div class="kv"><span>Clicked point</span><span>${c.lat.toFixed(3)}°, ${c.lon.toFixed(3)}°</span></div>`;
+  document.getElementById("candidates").innerHTML = `
+    <div style="padding:14px; text-align:center; color:var(--muted); font-size:12px; background:var(--panel-2); border-radius:8px; margin:8px 6px; border:1px dashed var(--border);">
+      Nothing was run for this point. Click "Place Custom Spill Point on Map" again and choose a spot on the water.
+    </div>`;
+}
 
 function renderSpill(data) {
   const { spill, origin, data_source } = data;
 
   if (spill.geojson) {
     const spillLayer = L.geoJSON(spill.geojson, {
-      style: { color: "#ff5470", weight: 2, fillColor: "#ff5470", fillOpacity: 0.35 },
+      style: { color: "#a78bfa", weight: 2, fillColor: "#a78bfa", fillOpacity: 0.4 },
     }).addTo(map).bindPopup(`<b>Detected Oil Spill</b><br>${fmtTime(spill.acquisition_time_utc)}<br>Area: ${spill.area_km2} km²`);
     mapLayers.push(spillLayer);
   }
@@ -337,7 +369,7 @@ function renderSpill(data) {
     <div class="kv" style="margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--border); align-items:center;">
       <span>Pipeline Status</span>
       <span style="text-align:right; font-weight:700; font-size:10.5px; padding:3px 8px; border-radius:6px; background:${isLivePipeline ? 'rgba(56,217,150,0.15)' : 'rgba(255,184,77,0.15)'}; color:${isLivePipeline ? 'var(--ok)' : 'var(--warn)'}; border:1px solid ${isLivePipeline ? 'rgba(56,217,150,0.3)' : 'rgba(255,184,77,0.3)'};">
-        ${data_source || (currentDataset === 'live' ? '🟢 Live ERA5 & Copernicus' : '📁 Benchmark Scenario')}
+        ${data_source || 'Data source not reported'}
       </span>
     </div>
   `;
